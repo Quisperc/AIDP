@@ -29,16 +29,15 @@ import java.util.UUID;
 /**
  * 客户端（RegisteredClient）业务逻辑。
  *
- * 原先这些逻辑全在 RegisteredClientController 里：拼接 RegisteredClient.Builder、
- * 手写多条 DELETE、直接查 oauth2_registered_client 表。Controller 因此既管协议又管业务，
- * 加任何规则都只能继续往里堆。这里把它们收拢，Controller 只负责校验入参与组装响应。
- *
- * 列表投影与级联删除下沉到 {@link ClientQueryRepository}，本类只表达业务规则。
+ * 支持按客户端覆写：requirePkce（默认 true）、requireConsent（默认 true）、
+ * accessTokenTtlMinutes（默认读全局配置）、enableClientCredentials（默认 false）。
  */
 @Service
 public class ClientService {
 
 	private static final Logger log = LoggerFactory.getLogger(ClientService.class);
+	private static final int MIN_TTL_MINUTES = 1;
+	private static final int MAX_TTL_MINUTES = 60 * 24 * 30; // 30 天
 
 	private final RegisteredClientRepository registeredClientRepository;
 	private final ClientQueryRepository clientQueryRepository;
@@ -67,6 +66,10 @@ public class ClientService {
 		return toSummary(client);
 	}
 
+	public long defaultAccessTokenTtlMinutes() {
+		return Math.max(MIN_TTL_MINUTES, accessTokenTtl.toMinutes());
+	}
+
 	@Transactional
 	public void register(ClientDto dto) {
 		if (!StringUtils.hasText(dto.clientId()) || !StringUtils.hasText(dto.clientSecret())) {
@@ -80,19 +83,23 @@ public class ClientService {
 			throw BusinessException.badRequest("至少需要一个 redirect_uri。");
 		}
 
+		boolean requirePkce = dto.requirePkce() == null || dto.requirePkce();
+		boolean requireConsent = dto.requireConsent() == null || dto.requireConsent();
+		boolean enableClientCredentials = Boolean.TRUE.equals(dto.enableClientCredentials());
+		Duration tokenTtl = resolveTtl(dto.accessTokenTtlMinutes(), accessTokenTtl);
+
 		RegisteredClient.Builder builder = baseBuilder(UUID.randomUUID().toString(), dto.clientId(),
-				passwordEncoder.encode(dto.clientSecret()), displayName(dto))
-				.clientSettings(clientSettings(dto.requirePkce() == null || dto.requirePkce()))
-				.tokenSettings(tokenSettings());
+				passwordEncoder.encode(dto.clientSecret()), displayName(dto), enableClientCredentials)
+				.clientSettings(clientSettings(requirePkce, requireConsent))
+				.tokenSettings(tokenSettings(tokenTtl));
 		redirectUris.forEach(builder::redirectUri);
-		// 留空就不写这一项。此前无条件调用 postLogoutRedirectUri(null)，
-		// 库里会落下一个字符串 "null"，编辑页把它回显出来，看起来像配了个垃圾地址。
 		if (StringUtils.hasText(dto.postLogoutRedirectUri())) {
 			builder.postLogoutRedirectUri(dto.postLogoutRedirectUri().trim());
 		}
 		registeredClientRepository.save(builder.build());
 
-		log.info("[clients] registered: clientId={}", dto.clientId());
+		log.info("[clients] registered: clientId={}, pkce={}, consent={}, ttlMinutes={}, clientCredentials={}",
+				dto.clientId(), requirePkce, requireConsent, tokenTtl.toMinutes(), enableClientCredentials);
 	}
 
 	@Transactional
@@ -106,21 +113,30 @@ public class ClientService {
 			if (existing.getRedirectUris() == null || existing.getRedirectUris().isEmpty()) {
 				throw BusinessException.badRequest("至少需要一个 redirect_uri。");
 			}
-			// 表单留空 = 沿用原值；不这样兜底会把客户端的回调地址清空
 			redirectUris = existing.getRedirectUris().stream().toList();
 		}
-		boolean pkce = dto.requirePkce() != null ? dto.requirePkce() : existing.getClientSettings().isRequireProofKey();
+		boolean pkce = dto.requirePkce() != null
+				? dto.requirePkce()
+				: existing.getClientSettings().isRequireProofKey();
+		boolean consent = dto.requireConsent() != null
+				? dto.requireConsent()
+				: existing.getClientSettings().isRequireAuthorizationConsent();
+		boolean enableClientCredentials = dto.enableClientCredentials() != null
+				? dto.enableClientCredentials()
+				: existing.getAuthorizationGrantTypes().contains(AuthorizationGrantType.CLIENT_CREDENTIALS);
+		Duration existingTtl = existing.getTokenSettings().getAccessTokenTimeToLive();
+		Duration tokenTtl = resolveTtl(dto.accessTokenTtlMinutes(), existingTtl != null ? existingTtl : accessTokenTtl);
+
 		String secret = StringUtils.hasText(dto.clientSecret())
 				? passwordEncoder.encode(dto.clientSecret())
 				: existing.getClientSecret();
 		String name = StringUtils.hasText(dto.clientName()) ? dto.clientName() : existing.getClientName();
 
-		RegisteredClient.Builder builder = baseBuilder(existing.getId(), existing.getClientId(), secret, name)
-				.clientSettings(clientSettings(pkce))
-				.tokenSettings(tokenSettings());
+		RegisteredClient.Builder builder = baseBuilder(existing.getId(), existing.getClientId(), secret, name,
+				enableClientCredentials)
+				.clientSettings(clientSettings(pkce, consent))
+				.tokenSettings(tokenSettings(tokenTtl));
 		redirectUris.forEach(builder::redirectUri);
-		// 只有显式填写才覆盖；否则保留库里全部 post-logout URI。
-		// 早先只取 iterator().next() 再写回，多值客户端改一次名称就只剩一条，属于静默丢数据。
 		List<String> postLogoutUris = StringUtils.hasText(dto.postLogoutRedirectUri())
 				? List.of(dto.postLogoutRedirectUri().trim())
 				: new ArrayList<>(existing.getPostLogoutRedirectUris());
@@ -129,7 +145,8 @@ public class ClientService {
 				.forEach(builder::postLogoutRedirectUri);
 
 		registeredClientRepository.save(builder.build());
-		log.info("[clients] updated: clientId={}", clientId);
+		log.info("[clients] updated: clientId={}, pkce={}, consent={}, ttlMinutes={}, clientCredentials={}",
+				clientId, pkce, consent, tokenTtl.toMinutes(), enableClientCredentials);
 	}
 
 	@Transactional
@@ -142,9 +159,9 @@ public class ClientService {
 		log.info("[clients] deleted: clientId={}", clientId);
 	}
 
-	/** 注册与更新共用的骨架：认证方式、授权类型、scope、有效期。 */
-	private RegisteredClient.Builder baseBuilder(String id, String clientId, String clientSecret, String clientName) {
-		return RegisteredClient.withId(id)
+	private RegisteredClient.Builder baseBuilder(String id, String clientId, String clientSecret, String clientName,
+			boolean enableClientCredentials) {
+		RegisteredClient.Builder builder = RegisteredClient.withId(id)
 				.clientId(clientId)
 				.clientSecret(clientSecret)
 				.clientName(clientName)
@@ -155,29 +172,40 @@ public class ClientService {
 				.scope(OidcScopes.OPENID)
 				.scope(OidcScopes.PROFILE)
 				.scope(OidcScopes.EMAIL);
+		if (enableClientCredentials) {
+			builder.authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS);
+		}
+		return builder;
 	}
 
-	/**
-	 * 显示名称留空时退回 client_id。
-	 * 表上 client_name 是 NOT NULL，为空会在 insert 时抛异常变成 500；
-	 * 而这个字段在表单里本来就是可选的。
-	 */
+	private static Duration resolveTtl(Integer requestedMinutes, Duration fallback) {
+		if (requestedMinutes == null) {
+			return fallback;
+		}
+		if (requestedMinutes < MIN_TTL_MINUTES || requestedMinutes > MAX_TTL_MINUTES) {
+			throw BusinessException.badRequest(
+					"Access Token 有效期必须在 " + MIN_TTL_MINUTES + " 到 " + MAX_TTL_MINUTES + " 分钟之间。");
+		}
+		return Duration.ofMinutes(requestedMinutes);
+	}
+
 	private static String displayName(ClientDto dto) {
 		return StringUtils.hasText(dto.clientName()) ? dto.clientName().trim() : dto.clientId().trim();
 	}
 
-	private ClientSettings clientSettings(boolean requirePkce) {
+	private ClientSettings clientSettings(boolean requirePkce, boolean requireConsent) {
 		return ClientSettings.builder()
-				.requireAuthorizationConsent(true)
+				.requireAuthorizationConsent(requireConsent)
 				.requireProofKey(requirePkce)
 				.build();
 	}
 
-	private TokenSettings tokenSettings() {
-		return TokenSettings.builder().accessTokenTimeToLive(accessTokenTtl).build();
+	private TokenSettings tokenSettings(Duration ttl) {
+		return TokenSettings.builder().accessTokenTimeToLive(ttl).build();
 	}
 
 	private ClientSummaryDto toSummary(RegisteredClient client) {
+		Duration ttl = client.getTokenSettings().getAccessTokenTimeToLive();
 		return new ClientSummaryDto(
 				client.getId(),
 				client.getClientId(),
@@ -188,10 +216,12 @@ public class ClientService {
 				client.getPostLogoutRedirectUris() != null && !client.getPostLogoutRedirectUris().isEmpty()
 						? client.getPostLogoutRedirectUris().iterator().next()
 						: null,
-				client.getClientSettings().isRequireProofKey());
+				client.getClientSettings().isRequireProofKey(),
+				client.getClientSettings().isRequireAuthorizationConsent(),
+				ttl == null ? null : ttl.toMinutes(),
+				client.getAuthorizationGrantTypes().contains(AuthorizationGrantType.CLIENT_CREDENTIALS));
 	}
 
-	/** 解析逗号分隔的 redirect_uris（与框架入库格式一致；与 OAuth2 请求值必须逐字符一致） */
 	private static List<String> parseRedirectUris(String value) {
 		if (value == null || value.isBlank()) {
 			return List.of();

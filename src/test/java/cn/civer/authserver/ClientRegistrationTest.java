@@ -98,4 +98,31 @@ class ClientRegistrationTest {
 		assertFalse(registeredClientRepository.findByClientId("pkce-guard")
 				.getClientSettings().isRequireProofKey(), "显式 false 应能关闭");
 	}
+
+	@Test
+	@Transactional
+	@DisplayName("客户端精细化配置：免同意页、自定义 TTL 与 client_credentials")
+	void fineGrainedClientOptionsWorkAndPreserveOnUpdate() {
+		clientService.register(new ClientDto("internal-m2m", "secret",
+				"https://internal.example.com/cb", null, "内部系统", true, false, 15, true));
+
+		RegisteredClient saved = registeredClientRepository.findByClientId("internal-m2m");
+		assertFalse(saved.getClientSettings().isRequireAuthorizationConsent());
+		assertEquals(15, saved.getTokenSettings().getAccessTokenTimeToLive().toMinutes());
+		assertTrue(saved.getAuthorizationGrantTypes().contains(AuthorizationGrantType.CLIENT_CREDENTIALS));
+
+		// 编辑页留空 / null 保留原值
+		clientService.update("internal-m2m", new ClientDto("internal-m2m", null,
+				"https://internal.example.com/cb", null, "内部系统改名", null, null, null, null));
+		RegisteredClient updated = registeredClientRepository.findByClientId("internal-m2m");
+		assertFalse(updated.getClientSettings().isRequireAuthorizationConsent());
+		assertEquals(15, updated.getTokenSettings().getAccessTokenTimeToLive().toMinutes());
+		assertTrue(updated.getAuthorizationGrantTypes().contains(AuthorizationGrantType.CLIENT_CREDENTIALS));
+
+		// 列表投影同步反映免同意与 M2M
+		ClientSummaryDto summary = clientService.getClient("internal-m2m");
+		assertFalse(summary.requireConsent());
+		assertEquals(15L, summary.accessTokenTtlMinutes());
+		assertTrue(summary.enableClientCredentials());
+	}
 }

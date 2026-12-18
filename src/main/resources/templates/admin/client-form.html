@@ -83,6 +83,35 @@
 						<p class="field-hint">显式提交 true / false，避免复选框「未勾选就不提交」让保存操作静默关掉 PKCE。</p>
 					</div>
 
+					<div class="field">
+						<label class="field-label" for="requireConsent">要求授权同意页</label>
+						<select class="select" id="requireConsent" name="requireConsent">
+							<option value="true"
+								th:selected="${client != null ? client.requireConsent : (form == null or form.requireConsent == null or form.requireConsent)}">是（默认，适合第三方或外部系统）</option>
+							<option value="false"
+								th:selected="${client != null ? !client.requireConsent : (form != null and form.requireConsent != null and !form.requireConsent)}">否（跳过同意页，仅限内部受信子系统）</option>
+						</select>
+					</div>
+
+					<div class="field">
+						<label class="field-label" for="accessTokenTtlMinutes">Access Token 有效期（分钟）</label>
+						<input class="input" id="accessTokenTtlMinutes" name="accessTokenTtlMinutes"
+							type="number" min="1" max="43200"
+							th:value="${client != null ? client.accessTokenTtlMinutes : form?.accessTokenTtlMinutes}"
+							th:placeholder="'留空使用全局默认值（' + ${defaultTtlMinutes} + ' 分钟）'" />
+						<p class="field-hint">范围 1–43200 分钟（最长 30 天）。留空时新建采用全局默认，编辑保持原值。</p>
+					</div>
+
+					<div class="field">
+						<label class="field-label" for="enableClientCredentials">启用 client_credentials（M2M）</label>
+						<select class="select" id="enableClientCredentials" name="enableClientCredentials">
+							<option value="false"
+								th:selected="${client != null ? !client.enableClientCredentials : (form == null or form.enableClientCredentials == null or !form.enableClientCredentials)}">否（默认，仅浏览器登录授权码模式）</option>
+							<option value="true"
+								th:selected="${client != null ? client.enableClientCredentials : (form != null and form.enableClientCredentials != null and form.enableClientCredentials)}">是（允许后端凭 client_id/secret 换取令牌）</option>
+						</select>
+					</div>
+
 					<div class="form-actions">
 						<button type="submit" class="btn btn-primary"
 							th:text="${client == null} ? '注册' : '保存'">注册</button>

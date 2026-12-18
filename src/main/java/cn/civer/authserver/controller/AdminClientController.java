@@ -49,6 +49,7 @@ public class AdminClientController {
 	public String newForm(Model model) {
 		model.addAttribute("active", "clients");
 		model.addAttribute("actionPath", "/admin/clients");
+		model.addAttribute("defaultTtlMinutes", clientService.defaultAccessTokenTtlMinutes());
 		return "admin/client-form";
 	}
 
@@ -59,19 +60,27 @@ public class AdminClientController {
 			@RequestParam(required = false) String redirectUri,
 			@RequestParam(required = false) String postLogoutRedirectUri,
 			@RequestParam(defaultValue = "true") boolean requirePkce,
+			@RequestParam(defaultValue = "true") boolean requireConsent,
+			@RequestParam(required = false) Integer accessTokenTtlMinutes,
+			@RequestParam(defaultValue = "false") boolean enableClientCredentials,
 			RedirectAttributes ra) {
 		try {
 			clientService.register(new ClientDto(clientId.trim(), clientSecret, redirectUri,
-					postLogoutRedirectUri, clientName, requirePkce));
+					postLogoutRedirectUri, clientName, requirePkce, requireConsent,
+					accessTokenTtlMinutes, enableClientCredentials));
 			auditService.record(AuditService.CLIENT_CREATE, clientId.trim(),
-					"redirectUri=" + redirectUri + ", requirePkce=" + requirePkce);
+					"redirectUri=" + redirectUri
+							+ ", requirePkce=" + requirePkce
+							+ ", requireConsent=" + requireConsent
+							+ ", ttlMinutes=" + (accessTokenTtlMinutes == null ? "default" : accessTokenTtlMinutes)
+							+ ", clientCredentials=" + enableClientCredentials);
 			ra.addFlashAttribute("ok", "已注册客户端「" + clientId.trim() + "」");
 			return "redirect:/admin/clients";
 		} catch (BusinessException e) {
 			ra.addFlashAttribute("error", e.getMessage());
-			// 失败时把已填内容带回去，别让管理员重填一遍
 			ra.addFlashAttribute("form", new ClientDto(clientId, null, redirectUri,
-					postLogoutRedirectUri, clientName, requirePkce));
+					postLogoutRedirectUri, clientName, requirePkce, requireConsent,
+					accessTokenTtlMinutes, enableClientCredentials));
 			return "redirect:/admin/clients/new";
 		}
 	}
@@ -82,6 +91,7 @@ public class AdminClientController {
 			model.addAttribute("client", clientService.getClient(clientId));
 			model.addAttribute("active", "clients");
 			model.addAttribute("actionPath", "/admin/clients/" + clientId);
+			model.addAttribute("defaultTtlMinutes", clientService.defaultAccessTokenTtlMinutes());
 			return "admin/client-form";
 		} catch (BusinessException e) {
 			ra.addFlashAttribute("error", e.getMessage());
@@ -96,15 +106,21 @@ public class AdminClientController {
 			@RequestParam(required = false) String redirectUri,
 			@RequestParam(required = false) String postLogoutRedirectUri,
 			@RequestParam(required = false) Boolean requirePkce,
+			@RequestParam(required = false) Boolean requireConsent,
+			@RequestParam(required = false) Integer accessTokenTtlMinutes,
+			@RequestParam(required = false) Boolean enableClientCredentials,
 			RedirectAttributes ra) {
 		try {
-			// clientSecret 留空 = 不改密钥，Service 会沿用库里的哈希
 			boolean secretRotated = clientSecret != null && !clientSecret.isBlank();
 			clientService.update(clientId, new ClientDto(clientId, clientSecret, redirectUri,
-					postLogoutRedirectUri, clientName, requirePkce));
+					postLogoutRedirectUri, clientName, requirePkce, requireConsent,
+					accessTokenTtlMinutes, enableClientCredentials));
 			auditService.record(AuditService.CLIENT_UPDATE, clientId,
 					"redirectUri=" + redirectUri
 							+ ", requirePkce=" + (requirePkce == null ? "unchanged" : requirePkce)
+							+ ", requireConsent=" + (requireConsent == null ? "unchanged" : requireConsent)
+							+ ", ttlMinutes=" + (accessTokenTtlMinutes == null ? "unchanged" : accessTokenTtlMinutes)
+							+ ", clientCredentials=" + (enableClientCredentials == null ? "unchanged" : enableClientCredentials)
 							+ ", secretRotated=" + secretRotated);
 			ra.addFlashAttribute("ok", "已保存客户端「" + clientId + "」");
 			return "redirect:/admin/clients";

@@ -32,6 +32,7 @@
 							<th>名称</th>
 							<th>Redirect URI</th>
 							<th>PKCE</th>
+							<th>能力</th>
 							<th></th>
 						</tr>
 					</thead>
@@ -44,6 +45,11 @@
 								<span class="badge"
 									th:classappend="${c.requirePkce} ? 'badge-ok' : 'badge-warn'"
 									th:text="${c.requirePkce} ? '已强制' : '未强制'">已强制</span>
+							</td>
+							<td>
+								<span class="badge badge-off" th:if="${!c.requireConsent}">免同意</span>
+								<span class="badge badge-admin" th:if="${c.enableClientCredentials}">M2M</span>
+								<span class="cell-mono" th:if="${c.requireConsent and !c.enableClientCredentials}">—</span>
 							</td>
 							<td class="cell-narrow">
 								<div class="row-actions">
