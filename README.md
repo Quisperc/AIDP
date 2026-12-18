@@ -14,7 +14,7 @@ Thymeleaf 页面，不引入前端工程与跨域链路。适合「一个主域�
 |---|---|---|
 | OIDC 提供方 | `src/main/java/.../config` | 授权码 + PKCE、Discovery、JWKS、UserInfo |
 | 登录 / 同意 / 错误页 | `templates/` | Thymeleaf 服务端渲染（OAuth2 要求用户代理与授权服务器同源交互） |
-| 管理台 | `templates/admin/` | 用户、客户端、审计三类页面，仅 `ROLE_ADMIN` 可访问 |
+| 管理台 | `templates/admin/` | 用户、客户端、审计、安全（密钥轮换）四类页面，仅 `ROLE_ADMIN` 可访问 |
 | 账号自助 | `templates/account/` | 资料、改密、改登录名、已授权应用，任意已登录用户可访问 |
 | 资源 | `static/css/` | `tokens.css`（设计变量）+ `hig.css`（认证页）+ `admin.css`（管理台） |
 
@@ -63,7 +63,7 @@ mvn spring-boot:run
 测试：
 
 ```bash
-mvn test      # 53 个用例：越权、开放重定向、密码不外泄、密钥持久化、登出吊销、登录限流、分页、审计、模板渲染、账号自助、单客户端撤销、PKCE 开关、完整授权同意链路、ID Token 的 sub 与条件 claim、邮箱归一化与标准格式校验、V4 数据迁移
+mvn test      # 75 个用例：越权、开放重定向、密码不外泄、密钥持久化与双密钥轮换、安全管理页权限边界、登出与生命周期联动吊销、登录限流（并发/TTL/容量上限/IP 兜底）、高危登录审计、密码策略、过期授权清理、分页与组合筛选、审计、模板渲染、账号自助、单客户端撤销、PKCE/免同意/自定义TTL/M2M、完整授权同意链路、ID Token 的 sub 与条件 claim、邮箱归一化与标准格式校验、V4 数据迁移
 ```
 
 演示账号由 `app.bootstrap.seed-demo-users` 控制，**默认关闭**（漏配环境变量时宁可没人能登录，
@@ -76,14 +76,14 @@ mvn test      # 53 个用例：越权、开放重定向、密码不外泄、密�
 ```
 ├── src/main/java/cn/civer/authserver/
 │   ├── config/       安全链、OIDC 存储、令牌装配、Flyway、缓存、启动初始化
-│   ├── security/     签名密钥的持久化读写（SigningKeyStore）
+│   ├── security/     签名密钥存储与轮换（SigningKeyStore）、限流闸门与 IP 解析
 │   ├── controller/   OIDC 端点 + 管理台（AdminUser / AdminClient / AdminAudit）
 │   │                 + 账号自助（AccountController）+ 同意页
 │   ├── service/      用户、客户端、账号自助、全局登出、登录限流、操作审计
 │   ├── repository/   用户/审计仓储 + 客户端与授权记录投影
 │   └── dto/ entity/ exception/ handler/
 ├── src/main/resources/
-│   ├── db/migration/ Flyway 迁移（V1 基础表 / V2 审计表 / V3 账号资料与稳定 sub / V4 邮箱大小写规整）
+│   ├── db/migration/ Flyway 迁移（V1 基础表 / V2 审计表 / V3 账号资料与稳定 sub / V4 邮箱规整 / V5 密钥轮换 / V6 管理台检索索引）
 │   ├── templates/    认证页 + admin/（管理台）+ account/（账号自助）+ fragments/
 │   └── static/css/   tokens / hig / admin
 ├── deploy/           服务器侧目录、端口、环境变量约定
