@@ -30,12 +30,11 @@ import java.util.List;
 @Service
 public class AccountService {
 
-	private static final int MIN_PASSWORD_LENGTH = 8;
-
 	private final UserRepository userRepository;
 	private final PasswordEncoder passwordEncoder;
 	private final LoginAttemptService loginAttemptService;
 	private final SsoLogoutService ssoLogoutService;
+	private final SessionRevocationService sessionRevocationService;
 	private final AuthorizationQueryRepository authorizationQueryRepository;
 	private final AuditService auditService;
 
@@ -43,12 +42,14 @@ public class AccountService {
 			PasswordEncoder passwordEncoder,
 			LoginAttemptService loginAttemptService,
 			SsoLogoutService ssoLogoutService,
+			SessionRevocationService sessionRevocationService,
 			AuthorizationQueryRepository authorizationQueryRepository,
 			AuditService auditService) {
 		this.userRepository = userRepository;
 		this.passwordEncoder = passwordEncoder;
 		this.loginAttemptService = loginAttemptService;
 		this.ssoLogoutService = ssoLogoutService;
+		this.sessionRevocationService = sessionRevocationService;
 		this.authorizationQueryRepository = authorizationQueryRepository;
 		this.auditService = auditService;
 	}
@@ -87,9 +88,7 @@ public class AccountService {
 	public void changePassword(String principalName, String currentPassword,
 			String newPassword, String confirmPassword) {
 		User user = verifyCredentials(principalName, currentPassword);
-		if (!StringUtils.hasText(newPassword) || newPassword.length() < MIN_PASSWORD_LENGTH) {
-			throw BusinessException.badRequest("新密码至少需要 " + MIN_PASSWORD_LENGTH + " 位。");
-		}
+		PasswordPolicy.requireValid(newPassword);
 		if (!newPassword.equals(confirmPassword)) {
 			throw BusinessException.badRequest("两次输入的新密码不一致。");
 		}
@@ -98,6 +97,7 @@ public class AccountService {
 		loginAttemptService.clear(principalName);
 		auditService.record(AuditService.ACCOUNT_UPDATE, principalName, "passwordChanged=true");
 		ssoLogoutService.performGlobalLogout(principalName);
+		sessionRevocationService.revokeSessionsByPrincipal(principalName);
 	}
 
 	/** 返回新登录名，供控制器展示；调用方随后清会话并要求重新登录。 */
@@ -122,6 +122,7 @@ public class AccountService {
 		auditService.record(AuditService.ACCOUNT_UPDATE, oldName, "usernameChanged=" + target);
 		// 按旧名吊销：authorization / consent 的 principal_name 挂的是旧登录名
 		ssoLogoutService.performGlobalLogout(oldName);
+		sessionRevocationService.revokeSessionsByPrincipal(oldName);
 		return target;
 	}
 

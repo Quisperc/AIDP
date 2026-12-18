@@ -81,7 +81,7 @@ class AdminUserPageTest {
 	void createRedirectsWithSuccessFlash() throws Exception {
 		mockMvc.perform(post("/admin/users").with(csrf())
 						.param("username", "flash-ok-user")
-						.param("password", "pwd-123")
+						.param("password", "pwd-1234")
 						.param("role", "ROLE_USER"))
 				.andExpect(status().is3xxRedirection())
 				.andExpect(redirectedUrl("/admin/users"))
@@ -100,7 +100,7 @@ class AdminUserPageTest {
 
 		mockMvc.perform(post("/admin/users").with(csrf())
 						.param("username", "dup-user")
-						.param("password", "pwd-123")
+						.param("password", "pwd-1234")
 						.param("role", "ROLE_USER"))
 				.andExpect(status().is3xxRedirection())
 				.andExpect(redirectedUrl("/admin/users"))

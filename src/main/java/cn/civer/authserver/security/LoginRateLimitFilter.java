@@ -42,9 +42,14 @@ public class LoginRateLimitFilter extends OncePerRequestFilter {
 	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
 			FilterChain filterChain) throws ServletException, IOException {
 		String username = request.getParameter("username");
+		String clientIp = ClientIpResolver.resolve(request);
+		if (loginAttemptService.isIpBlocked(clientIp)) {
+			log.warn("[login-guard] blocked login attempt by ip: ip={}, username={}", clientIp, username);
+			response.sendRedirect(request.getContextPath() + "/login?blocked");
+			return;
+		}
 		if (loginAttemptService.isBlocked(username)) {
-			log.warn("[login-guard] blocked login attempt: username={}, ip={}",
-					username, request.getRemoteAddr());
+			log.warn("[login-guard] blocked login attempt: username={}, ip={}", username, clientIp);
 			response.sendRedirect(request.getContextPath() + "/login?blocked");
 			return;
 		}

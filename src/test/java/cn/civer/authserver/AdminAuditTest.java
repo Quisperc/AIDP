@@ -7,7 +7,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -20,6 +19,7 @@ import org.springframework.web.context.WebApplicationContext;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -65,12 +65,11 @@ class AdminAuditTest {
 	void creatingUserWritesAuditLog() throws Exception {
 		mockMvc.perform(post("/admin/users").with(csrf())
 						.param("username", "audit-target")
-						.param("password", "pwd-123")
+						.param("password", "pwd-1234")
 						.param("role", "ROLE_ADMIN"))
 				.andExpect(status().is3xxRedirection());
 
-		var latest = auditRepository.findAllByOrderByIdDesc(
-				PageRequest.of(0, 1)).getContent();
+		var latest = auditRepository.findAllOrderByIdDesc(0, 1);
 		var log = latest.get(0);
 		assertThat(log.getAction()).isEqualTo("USER_CREATE");
 		assertThat(log.getTarget()).isEqualTo("audit-target");
@@ -86,7 +85,7 @@ class AdminAuditTest {
 		userRepository.save(new User("audit-page-target", passwordEncoder.encode("pwd-123"), "ROLE_USER"));
 		mockMvc.perform(post("/admin/users").with(csrf())
 						.param("username", "audit-page-created")
-						.param("password", "pwd-123"))
+						.param("password", "pwd-1234"))
 				.andExpect(status().is3xxRedirection());
 
 		mockMvc.perform(get("/admin/audit"))
@@ -95,5 +94,36 @@ class AdminAuditTest {
 				.andExpect(content().string(containsString("新建用户")))
 				.andExpect(content().string(containsString("audit-page-created")))
 				.andExpect(content().string(containsString("auditor")));
+	}
+
+	@Test
+	@Transactional
+	@DisplayName("审计筛选：支持操作者、动作、对象筛选，空结果有提示，翻页保留参数")
+	@WithMockUser(username = "filter-auditor", authorities = {"ROLE_ADMIN"})
+	void auditFilterAndPagerPreserveParams() throws Exception {
+		for (int i = 0; i < 22; i++) {
+			auditRepository.save(new cn.civer.authserver.entity.AdminAuditLog(
+					"filter-actor", "USER_CREATE", "filter-target-" + i, "role=ROLE_USER",
+					"127.0.0.1", java.time.Instant.now()));
+		}
+		auditRepository.save(new cn.civer.authserver.entity.AdminAuditLog(
+				"other-actor", "CLIENT_DELETE", "other-client", "deleted",
+				"127.0.0.1", java.time.Instant.now()));
+
+		mockMvc.perform(get("/admin/audit")
+						.param("actor", "filter-actor")
+						.param("action", "USER_CREATE")
+						.param("target", "filter-target"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(containsString("filter-target-21")))
+				.andExpect(content().string(not(containsString("other-client"))))
+				.andExpect(content().string(containsString("page=1")))
+				.andExpect(content().string(containsString("actor=filter-actor")))
+				.andExpect(content().string(containsString("action=USER_CREATE")))
+				.andExpect(content().string(containsString("target=filter-target")));
+
+		mockMvc.perform(get("/admin/audit").param("target", "non-existent-target-xyz"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(containsString("没有匹配的审计记录")));
 	}
 }

@@ -20,8 +20,29 @@
 
 		<div th:replace="~{fragments/admin :: alerts}"></div>
 
+		<form class="filter-bar" th:action="@{/admin/users}" method="get">
+			<input class="input filter-input" type="text" name="q" th:value="${q}"
+				placeholder="搜索用户名 / 昵称 / 邮箱" />
+			<select class="select filter-select" name="role">
+				<option value="">全部角色</option>
+				<option value="ROLE_ADMIN" th:selected="${role == 'ROLE_ADMIN'}">管理员</option>
+				<option value="ROLE_USER" th:selected="${role == 'ROLE_USER'}">普通用户</option>
+			</select>
+			<select class="select filter-select" name="enabled">
+				<option value="">全部状态</option>
+				<option value="true" th:selected="${enabled == 'true'}">已启用</option>
+				<option value="false" th:selected="${enabled == 'false'}">已停用</option>
+			</select>
+			<button type="submit" class="btn btn-primary">筛选</button>
+			<a class="btn" th:if="${q != null or !#strings.isEmpty(role) or !#strings.isEmpty(enabled)}"
+				th:href="@{/admin/users}">重置</a>
+		</form>
+
 		<div class="card">
-			<div th:if="${#lists.isEmpty(users)}" class="empty">还没有用户。点右上角「新增用户」创建第一个账号。</div>
+			<div th:if="${#lists.isEmpty(users)}" class="empty">
+				<span th:if="${q != null or !#strings.isEmpty(role) or !#strings.isEmpty(enabled)}">没有匹配的用户。</span>
+				<span th:unless="${q != null or !#strings.isEmpty(role) or !#strings.isEmpty(enabled)}">还没有用户。点右上角「新增用户」创建第一个账号。</span>
+			</div>
 			<div class="table-wrap" th:unless="${#lists.isEmpty(users)}">
 				<table class="table">
 					<thead>
@@ -68,7 +89,7 @@
 			</div>
 		</div>
 
-		<nav th:replace="~{fragments/admin :: pager(${pager}, '/admin/users')}"></nav>
+		<nav th:replace="~{fragments/admin :: pagerUrls(${pager}, ${prevUrl}, ${nextUrl})}"></nav>
 	</main>
 
 	<footer class="footer">AIDP 统一身份认证 · 管理台</footer>

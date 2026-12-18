@@ -30,7 +30,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 计数落在 Cache 而非数据库，用例之间不会回滚，因此每个用例用独立用户名。
  */
 @ActiveProfiles("test")
-@SpringBootTest(properties = {"app.login-guard.max-attempts=3", "app.login-guard.window=15m"})
+@SpringBootTest(properties = {
+		"app.login-guard.max-attempts=3",
+		"app.login-guard.window=15m",
+		"app.login-guard.ip-max-attempts=10",
+		"app.login-guard.ip-window=5m"
+})
 class LoginGuardTest {
 
 	private static final int MAX_ATTEMPTS = 3;
@@ -92,8 +97,28 @@ class LoginGuardTest {
 
 		// 管理员用正确密码仍然能登录（落到 / 或保存的请求上），不会被 ?blocked 拦下
 		mockMvc.perform(post("/login").with(csrf())
+						.header("X-Forwarded-For", "198.51.100.10")
 						.param("username", "guard-admin")
 						.param("password", PASSWORD))
 				.andExpect(status().is3xxRedirection());
+	}
+
+	@Test
+	@DisplayName("同一 IP 连续失败达到 IP 阈值后被临时拦截")
+	void ipRateLimitBlocksExcessiveAttempts() throws Exception {
+		for (int i = 0; i < 10; i++) {
+			mockMvc.perform(post("/login").with(csrf())
+							.header("X-Forwarded-For", "203.0.113.55")
+							.param("username", "no-such-user-" + i)
+							.param("password", "wrong-password"))
+					.andExpect(status().is3xxRedirection());
+		}
+
+		mockMvc.perform(post("/login").with(csrf())
+						.header("X-Forwarded-For", "203.0.113.55")
+						.param("username", "another-user")
+						.param("password", "wrong-password"))
+				.andExpect(status().is3xxRedirection())
+				.andExpect(redirectedUrl("/login?blocked"));
 	}
 }

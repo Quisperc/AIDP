@@ -7,8 +7,6 @@ import cn.civer.authserver.exception.BusinessException;
 import cn.civer.authserver.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,19 +33,33 @@ public class UserAdminService {
 
 	private final UserRepository userRepository;
 	private final PasswordEncoder passwordEncoder;
+	private final SsoLogoutService ssoLogoutService;
+	private final SessionRevocationService sessionRevocationService;
+	private final LoginAttemptService loginAttemptService;
 
-	public UserAdminService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+	public UserAdminService(UserRepository userRepository,
+			PasswordEncoder passwordEncoder,
+			SsoLogoutService ssoLogoutService,
+			SessionRevocationService sessionRevocationService,
+			LoginAttemptService loginAttemptService) {
 		this.userRepository = userRepository;
 		this.passwordEncoder = passwordEncoder;
+		this.ssoLogoutService = ssoLogoutService;
+		this.sessionRevocationService = sessionRevocationService;
+		this.loginAttemptService = loginAttemptService;
 	}
 
 	public PageResult<UserResponse> listUsers(int page, int size) {
-		long total = userRepository.count();
+		return listUsers(null, null, null, page, size);
+	}
+
+	public PageResult<UserResponse> listUsers(String query, Boolean enabled, String role, int page, int size) {
+		long total = userRepository.countFiltered(query, enabled, role);
 		int totalPages = size <= 0 ? 0 : (int) ((total + size - 1) / size);
 		// 页码越界（例如刚删完最后一页的数据）时回到最后一页，而不是给一张空表
 		int safePage = total == 0 ? 0 : Math.min(Math.max(page, 0), totalPages - 1);
 		List<UserResponse> items = userRepository
-				.findAll(PageRequest.of(safePage, size, Sort.by("id")))
+				.findFiltered(query, enabled, role, safePage, size)
 				.stream()
 				.map(UserResponse::from)
 				.toList();
@@ -66,6 +78,7 @@ public class UserAdminService {
 		if (!StringUtils.hasText(rawUsername) || !StringUtils.hasText(rawPassword)) {
 			throw BusinessException.badRequest("用户名与密码均不能为空。");
 		}
+		PasswordPolicy.requireValid(rawPassword);
 		String username = rawUsername.trim();
 		if (userRepository.findByUsername(username).isPresent()) {
 			throw BusinessException.conflict("用户名已被使用: " + username);
@@ -102,11 +115,15 @@ public class UserAdminService {
 			String email, String nickname) {
 		User user = userRepository.findById(id)
 				.orElseThrow(() -> BusinessException.notFound("用户不存在: " + id));
-		String targetRole = StringUtils.hasText(role) ? role : user.getRole();
+		boolean wasEnabled = user.isEnabled();
+		String oldRole = user.getRole();
+		boolean passwordReset = StringUtils.hasText(newPassword);
+		String targetRole = StringUtils.hasText(role) ? role : oldRole;
 		assertNotLastEnabledAdmin(user, targetRole, enabled);
 		user.setRole(targetRole);
 		user.setEnabled(enabled);
-		if (StringUtils.hasText(newPassword)) {
+		if (passwordReset) {
+			PasswordPolicy.requireValid(newPassword);
 			user.setPassword(passwordEncoder.encode(newPassword));
 		}
 		String newEmail = EmailPolicy.normalize(email);
@@ -126,8 +143,19 @@ public class UserAdminService {
 			user.setEmailVerified(false);
 		}
 		user.setNickname(normalize(nickname));
-		log.info("[users] updated: id={}, role={}, enabled={}", id, targetRole, enabled);
-		return UserResponse.from(userRepository.save(user));
+		User saved = userRepository.save(user);
+		if (passwordReset) {
+			loginAttemptService.clear(saved.getUsername());
+		}
+		boolean disabledNow = wasEnabled && !enabled;
+		boolean adminDemoted = ADMIN_ROLE.equals(oldRole) && !ADMIN_ROLE.equals(targetRole);
+		if (disabledNow || passwordReset || adminDemoted) {
+			ssoLogoutService.performGlobalLogout(saved.getUsername());
+			sessionRevocationService.revokeSessionsByPrincipal(saved.getUsername());
+		}
+		log.info("[users] updated: id={}, role={}, enabled={}, passwordReset={}",
+				id, targetRole, enabled, passwordReset);
+		return UserResponse.from(saved);
 	}
 
 	/**
@@ -141,6 +169,8 @@ public class UserAdminService {
 		assertNotLastEnabledAdmin(user, user.getRole(), false);
 		user.setEnabled(false);
 		userRepository.save(user);
+		ssoLogoutService.performGlobalLogout(user.getUsername());
+		sessionRevocationService.revokeSessionsByPrincipal(user.getUsername());
 		log.info("[users] disabled: id={}", id);
 	}
 

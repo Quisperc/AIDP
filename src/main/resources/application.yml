@@ -28,6 +28,10 @@ spring:
   # 排查时几乎想不到（2026-11-04 生产事故成因）。本地开发同样用环境变量或 IDE 运行配置。
   application:
     name: auth-server
+  # Java 22 原生虚拟线程，降低阻塞型 JDBC / Redis / BCrypt 调用的线程栈内存占用
+  threads:
+    virtual:
+      enabled: true
   datasource:
     # 不在主配置里放明文默认口令；本地与生产都由环境变量提供。
     url: ${DB_URL:jdbc:postgresql://localhost:5432/authdb}
@@ -47,14 +51,6 @@ spring:
     locations: classpath:db/migration
     # 迁移失败应中止启动，而不是带着半截 schema 继续跑
     fail-on-missing-locations: true
-  jpa:
-    hibernate:
-      # 结构由 Flyway 负责，Hibernate 不再自动改表。
-      # 排查期可临时设 DDL_AUTO=update 比对差异，但不要长期开着。
-      ddl-auto: ${DDL_AUTO:none}
-    # 生产必须为 false：打印 SQL 会把参数值一并写进日志。调试时用 SHOW_SQL=true 临时开启。
-    show-sql: ${SHOW_SQL:false}
-    open-in-view: false # 显式关闭 Open Session in View，避免视图层访问数据库
   # ---- 会话与缓存（Spring Boot 4）----
   # Boot 4 已移除 spring.session.store-type：classpath 上有
   # spring-boot-starter-session-data-redis 就自动把 HttpSession 存进 Redis，不再由环境变量控制。
@@ -66,7 +62,8 @@ spring:
     data:
       redis:
         namespace: aidp:auth
-        repository-type: default
+        # 设为 indexed 以维护 principalName 索引，支持管理员停用/改密/降级及自助改密时按用户踢出在线会话
+        repository-type: indexed
         # 共享 Redis 实例：不让本应用 CONFIG SET 改全局 keyspace 通知配置，
         # 由 Redis 侧统一设 notify-keyspace-events=Egx（当前线上已满足）。
         configure-action: none
@@ -135,6 +132,15 @@ app:
     # 同一用户名连续失败达到阈值后临时锁定；管理员账号豁免（被锁后没有自助解锁入口）
     max-attempts: ${LOGIN_MAX_ATTEMPTS:10}
     window: ${LOGIN_GUARD_WINDOW:15m}
+    # 按来源 IP 的宽松速率兜底（0 关闭），避免误伤 NAT 出口同时覆盖管理员猜解与撞库
+    ip-max-attempts: ${LOGIN_IP_MAX_ATTEMPTS:60}
+    ip-window: ${LOGIN_IP_GUARD_WINDOW:5m}
+
+  cleanup:
+    # 定期清理已全部过期的 oauth2_authorization 记录
+    enabled: ${AUTHZ_CLEANUP_ENABLED:true}
+    cron: ${AUTHZ_CLEANUP_CRON:0 30 3 * * *}
+    retention-buffer: ${AUTHZ_CLEANUP_RETENTION_BUFFER:1h}
 
   bootstrap:
     # 空库时是否写入演示账号 admin / user。

@@ -17,8 +17,26 @@
 			</div>
 		</div>
 
+		<form class="filter-bar" th:action="@{/admin/audit}" method="get">
+			<input class="input filter-input" type="text" name="actor" th:value="${actor}"
+				placeholder="操作者" />
+			<select class="select filter-select" name="action">
+				<option value="">全部动作</option>
+				<option th:each="opt : ${actionOptions}" th:value="${opt.code}"
+					th:text="${opt.label}" th:selected="${action == opt.code}">新建用户</option>
+			</select>
+			<input class="input filter-input" type="text" name="target" th:value="${target}"
+				placeholder="操作对象" />
+			<button type="submit" class="btn btn-primary">筛选</button>
+			<a class="btn" th:if="${actor != null or !#strings.isEmpty(action) or target != null}"
+				th:href="@{/admin/audit}">重置</a>
+		</form>
+
 		<div class="card">
-			<div th:if="${#lists.isEmpty(logs)}" class="empty">还没有审计记录。</div>
+			<div th:if="${#lists.isEmpty(logs)}" class="empty">
+				<span th:if="${actor != null or !#strings.isEmpty(action) or target != null}">没有匹配的审计记录。</span>
+				<span th:unless="${actor != null or !#strings.isEmpty(action) or target != null}">还没有审计记录。</span>
+			</div>
 			<div class="table-wrap" th:unless="${#lists.isEmpty(logs)}">
 				<table class="table">
 					<thead>
@@ -47,7 +65,7 @@
 			</div>
 		</div>
 
-		<nav th:replace="~{fragments/admin :: pager(${pager}, '/admin/audit')}"></nav>
+		<nav th:replace="~{fragments/admin :: pagerUrls(${pager}, ${prevUrl}, ${nextUrl})}"></nav>
 	</main>
 
 	<footer class="footer">AIDP 统一身份认证 · 管理台</footer>

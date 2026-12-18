@@ -30,12 +30,6 @@ spring:
     type: simple
   # 会话由上面的 spring.autoconfigure.exclude 关闭。Boot 4 已移除
   # spring.session.store-type，不要再写这个键（写了也会被静默忽略）。
-  jpa:
-    hibernate:
-      # 表结构已由 Flyway 建立，Hibernate 不再介入
-      ddl-auto: none
-    show-sql: false
-    open-in-view: false
 
 server:
   port: 0
@@ -46,6 +40,8 @@ app:
   # 这样用例自洽，改初始化逻辑不会连带弄坏无关测试。
   bootstrap:
     seed-demo-users: false
+  cleanup:
+    enabled: false
 
 logging:
   level:

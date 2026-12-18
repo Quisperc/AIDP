@@ -19,6 +19,7 @@ import org.springframework.web.context.WebApplicationContext;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -89,5 +90,37 @@ class AdminPaginationTest {
 		mockMvc.perform(get("/admin/users").param("page", "1"))
 				.andExpect(status().isOk())
 				.andExpect(content().string(containsString("上一页")));
+	}
+
+	@Test
+	@Transactional
+	@DisplayName("用户筛选：支持关键词、角色、状态组合筛选，空结果有提示，翻页保留参数")
+	@WithMockUser(username = "admin", authorities = {"ROLE_ADMIN"})
+	void userFilterAndPagerPreserveParams() throws Exception {
+		for (int i = 0; i < 22; i++) {
+			User u = new User("search-hit-" + i, passwordEncoder.encode("pwd-1234"), "ROLE_USER");
+			u.setEmail("hit" + i + "@example.com");
+			u.setNickname("检索测试" + i);
+			userRepository.save(u);
+		}
+		User disabled = new User("search-disabled", passwordEncoder.encode("pwd-1234"), "ROLE_USER");
+		disabled.setEnabled(false);
+		userRepository.save(disabled);
+
+		mockMvc.perform(get("/admin/users")
+						.param("q", "SEARCH-HIT")
+						.param("role", "ROLE_USER")
+						.param("enabled", "true"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(containsString("search-hit-0")))
+				.andExpect(content().string(not(containsString("search-disabled"))))
+				.andExpect(content().string(containsString("page=1")))
+				.andExpect(content().string(containsString("q=SEARCH-HIT")))
+				.andExpect(content().string(containsString("enabled=true")))
+				.andExpect(content().string(containsString("role=ROLE_USER")));
+
+		mockMvc.perform(get("/admin/users").param("q", "non-existent-keyword-xyz"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(containsString("没有匹配的用户")));
 	}
 }

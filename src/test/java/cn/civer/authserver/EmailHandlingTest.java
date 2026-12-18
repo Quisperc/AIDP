@@ -100,7 +100,7 @@ class EmailHandlingTest {
 	@Transactional
 	@DisplayName("管理员录入同样归一化，并保持「已验证」语义")
 	void adminInputIsNormalizedAndVerified() {
-		userAdminService.create("mail-admin-created", "pwd-123", "ROLE_USER",
+		userAdminService.create("mail-admin-created", "pwd-1234", "ROLE_USER",
 				"  ADMIN@Example.COM ", null);
 
 		User reloaded = userRepository.findByUsername("mail-admin-created").orElseThrow();
@@ -112,9 +112,8 @@ class EmailHandlingTest {
 	@Transactional
 	@DisplayName("仅大小写不同的同一邮箱不能登记到两个账号")
 	void caseInsensitiveUniquenessAcrossBothPaths() {
-		userAdminService.create("mail-owner-a", "pwd-123", "ROLE_USER", "Shared@Example.com", null);
+		userAdminService.create("mail-owner-a", "pwd-1234", "ROLE_USER", "Shared@Example.com", null);
 		userRepository.save(new User("mail-owner-b", passwordEncoder.encode("pwd-123"), "ROLE_USER"));
-		userRepository.flush(); // 让 IgnoreCase 查询一定能看到上一步的写入
 
 		assertThatThrownBy(() -> accountService.updateProfile("mail-owner-b", "shared@example.com", null))
 				.isInstanceOf(BusinessException.class)
@@ -131,7 +130,7 @@ class EmailHandlingTest {
 				.isInstanceOf(BusinessException.class)
 				.hasMessageContaining("邮箱格式");
 		assertThatThrownBy(() -> userAdminService.create(
-				"mail-bad-admin", "pwd-123", "ROLE_USER", "a@@b.com", null))
+				"mail-bad-admin", "pwd-1234", "ROLE_USER", "a@@b.com", null))
 				.isInstanceOf(BusinessException.class)
 				.hasMessageContaining("邮箱格式");
 	}

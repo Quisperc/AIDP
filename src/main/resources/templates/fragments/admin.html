@@ -27,6 +27,8 @@
 				th:classappend="${active == 'clients'} ? 'is-active'">客户端</a>
 			<a class="nav-link" sec:authorize="hasAuthority('ROLE_ADMIN')" th:href="@{/admin/audit}"
 				th:classappend="${active == 'audit'} ? 'is-active'">审计</a>
+			<a class="nav-link" sec:authorize="hasAuthority('ROLE_ADMIN')" th:href="@{/admin/security}"
+				th:classappend="${active == 'security'} ? 'is-active'">安全</a>
 			<a class="nav-link" th:href="@{/account}"
 				th:classappend="${active == 'profile'} ? 'is-active'">账号</a>
 		</nav>
@@ -55,6 +57,16 @@
 		</span>
 		<a class="btn" th:if="${pager.hasNext}"
 			th:href="@{${basePath}(page=${pager.page + 1})}">下一页</a>
+	</nav>
+
+	<!-- 带筛选参数的翻页条：prevUrl / nextUrl 由控制器用 UriComponentsBuilder 生成 -->
+	<nav class="pager" th:fragment="pagerUrls(pager, prevUrl, nextUrl)" th:if="${pager.totalPages > 1}">
+		<a class="btn" th:if="${pager.hasPrevious}" th:href="${prevUrl}">上一页</a>
+		<span class="pager-info">
+			第 <span th:text="${pager.page + 1}">1</span> / <span th:text="${pager.totalPages}">1</span> 页
+			· 共 <span th:text="${pager.totalElements}">0</span> 条
+		</span>
+		<a class="btn" th:if="${pager.hasNext}" th:href="${nextUrl}">下一页</a>
 	</nav>
 
 </body>

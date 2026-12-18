@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{fragments/admin :: head('安全')}"></head>
+
+<body>
+	<header th:replace="~{fragments/admin :: topbar('security')}"></header>
+
+	<main class="main">
+		<div class="page-head">
+			<div>
+				<h1 class="page-title">安全与签名密钥</h1>
+				<p class="page-desc">
+					支持双密钥平滑轮换：新密钥立即签发 JWT，旧公钥在宽限期内保留于 <code>/oauth2/jwks</code> 供下游继续验签。
+				</p>
+			</div>
+		</div>
+
+		<div th:replace="~{fragments/admin :: alerts}"></div>
+
+		<div class="card">
+			<div class="card-head">
+				<h2 class="card-title">当前生效密钥</h2>
+			</div>
+			<div class="table-wrap">
+				<table class="table">
+					<thead>
+						<tr>
+							<th>Key ID (kid)</th>
+							<th>状态</th>
+							<th>激活时间</th>
+							<th>宽限期过期时间</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr th:each="k : ${keys}">
+							<td class="cell-mono" th:text="${k.keyId}">kid</td>
+							<td>
+								<span class="badge"
+									th:classappend="${k.status == 'ACTIVE'} ? 'badge-ok' : 'badge-warn'"
+									th:text="${k.status == 'ACTIVE'} ? '签发中 (ACTIVE)' : '仅验签 (VERIFY_ONLY)'">ACTIVE</span>
+							</td>
+							<td class="cell-mono" th:text="${k.activatedAt}">—</td>
+							<td class="cell-mono" th:text="${k.expiresAt}">—</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+		</div>
+
+		<div class="card">
+			<div class="card-head">
+				<h2 class="card-title">轮换 RSA 签名密钥</h2>
+			</div>
+			<div class="card-body">
+				<form class="form" th:action="@{/admin/security/rotate-key}" method="post"
+					onsubmit="return confirm('确认生成新的 RSA-2048 签名密钥？原密钥将转为 VERIFY_ONLY 并在宽限期后移除。')">
+					<div class="field">
+						<label class="field-label" for="graceHours">旧公钥保留宽限期（小时）</label>
+						<input class="input" id="graceHours" name="graceHours" type="number"
+							min="1" max="720" value="24" required />
+						<p class="field-hint">建议大于所有客户端的最大 Access Token 有效期，默认 24 小时（范围 1–720 小时）。</p>
+					</div>
+					<div class="form-actions">
+						<button type="submit" class="btn btn-primary">立即轮换密钥</button>
+					</div>
+				</form>
+			</div>
+		</div>
+	</main>
+
+	<footer class="footer">AIDP 统一身份认证 · 管理台</footer>
+</body>
+
+</html>

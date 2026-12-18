@@ -12,77 +12,142 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
- * 签名密钥持久化回归测试。
- *
- * 背景：TokenConfig 原先每次启动都在内存随机生成 RSA 密钥对，导致
- * 1) 重启后所有已签发令牌立刻验签失败（全员掉线）；
- * 2) 多实例部署时各实例密钥不同，彼此签发的令牌互相验不了（锁死单实例）。
- *
- * 这里用「新建一个 TokenConfig 实例」来模拟重启：它连的是同一个数据库，
- * 若密钥确实落库，取到的 kid 应与重启前一致。
+ * 签名密钥持久化与双密钥平滑轮换回归测试。
  */
 @ActiveProfiles("test")
 @SpringBootTest
 class SigningKeyPersistenceTest {
 
-    @Autowired
-    private JdbcTemplate jdbcTemplate;
+	@Autowired
+	private JdbcTemplate jdbcTemplate;
 
-    @Autowired
-    private JWKSource<SecurityContext> jwkSource;
+	@Autowired
+	private JWKSource<SecurityContext> jwkSource;
 
-    @Autowired
-    private UserRepository userRepository;
+	@Autowired
+	private SigningKeyStore signingKeyStore;
 
-    @Test
-    @DisplayName("重启后复用同一把签名密钥（kid 不变）")
-    void keyIsReusedAfterRestart() throws Exception {
-        String kidBefore = firstKeyId(jwkSource);
+	@Autowired
+	private UserRepository userRepository;
 
-        // 模拟重启：新的装配实例，同一份数据库
-        TokenConfig restarted = new TokenConfig(
-                new SigningKeyStore(jdbcTemplate, "primary"), userRepository);
-        String kidAfter = firstKeyId(restarted.jwkSource());
+	@Test
+	@DisplayName("重启后复用同一把签名密钥（kid 不变）")
+	void keyIsReusedAfterRestart() throws Exception {
+		String kidBefore = firstKeyId(jwkSource);
 
-        assertEquals(kidBefore, kidAfter,
-                "重启后 kid 变了，说明密钥没有真正持久化，已签发令牌会全部失效");
-    }
+		// 模拟重启：新的装配实例，同一份数据库
+		TokenConfig restarted = new TokenConfig(
+				new SigningKeyStore(jdbcTemplate, "primary"), userRepository);
+		String kidAfter = firstKeyId(restarted.jwkSource());
 
-    @Test
-    @DisplayName("密钥确实写入了 oauth2_signing_key 表")
-    void keyIsPersistedInDatabase() {
-        Integer count = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM oauth2_signing_key WHERE id = ?", Integer.class, "primary");
-        assertEquals(1, count, "库里应恰好有一条 primary 签名密钥");
+		assertEquals(kidBefore, kidAfter,
+				"重启后 kid 变了，说明密钥没有真正持久化，已签发令牌会全部失效");
+	}
 
-        String publicPem = jdbcTemplate.queryForObject(
-                "SELECT public_key FROM oauth2_signing_key WHERE id = ?", String.class, "primary");
-        assertFalse(publicPem.isBlank());
-    }
+	@Test
+	@DisplayName("密钥确实写入了 oauth2_signing_key 表")
+	void keyIsPersistedInDatabase() {
+		Integer count = jdbcTemplate.queryForObject(
+				"SELECT COUNT(*) FROM oauth2_signing_key WHERE id = ?", Integer.class, "primary");
+		assertEquals(1, count, "库里应恰好有一条 primary 签名密钥");
 
-    @Test
-    @DisplayName("重复启动不会产生多条密钥记录")
-    void repeatedStartupDoesNotDuplicateKeys() {
-        new TokenConfig(new SigningKeyStore(jdbcTemplate, "primary"), userRepository).jwkSource();
-        new TokenConfig(new SigningKeyStore(jdbcTemplate, "primary"), userRepository).jwkSource();
+		String publicPem = jdbcTemplate.queryForObject(
+				"SELECT public_key FROM oauth2_signing_key WHERE id = ?", String.class, "primary");
+		assertFalse(publicPem.isBlank());
+	}
 
-        Integer count = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM oauth2_signing_key WHERE id = ?", Integer.class, "primary");
-        assertEquals(1, count, "多次启动后仍应只有一条密钥");
-    }
+	@Test
+	@DisplayName("重复启动不会产生多条密钥记录")
+	void repeatedStartupDoesNotDuplicateKeys() {
+		new TokenConfig(new SigningKeyStore(jdbcTemplate, "primary"), userRepository).jwkSource();
+		new TokenConfig(new SigningKeyStore(jdbcTemplate, "primary"), userRepository).jwkSource();
 
-    private static String firstKeyId(JWKSource<SecurityContext> source) throws Exception {
-        List<JWK> keys = source.get(new JWKSelector(new JWKMatcher.Builder().build()), null);
-        assertFalse(keys.isEmpty(), "JWKSet 不应为空");
-        return keys.get(0).getKeyID();
-    }
+		Integer count = jdbcTemplate.queryForObject(
+				"SELECT COUNT(*) FROM oauth2_signing_key WHERE id = ?", Integer.class, "primary");
+		assertEquals(1, count, "多次启动后仍应只有一条密钥");
+	}
+
+	@Test
+	@Transactional
+	@DisplayName("双密钥平滑轮换：新旧 kid 并存、新签发用新 kid、旧令牌可验签、过期后旧公钥自动移除")
+	void keyRotationSupportsGracePeriodAndExpiry() throws Exception {
+		// 使用独立 SigningKeyStore + TokenConfig 实例验证，避免事务回滚后污染单例 jwkSource 缓存
+		SigningKeyStore isolatedStore = new SigningKeyStore(jdbcTemplate, "primary");
+		TokenConfig isolatedConfig = new TokenConfig(isolatedStore, userRepository);
+		JWKSource<SecurityContext> isolatedSource = isolatedConfig.jwkSource();
+		JwtEncoder encoder = isolatedConfig.jwtEncoder(isolatedSource);
+
+		Instant now = Instant.now();
+		Jwt oldJwt = encoder.encode(JwtEncoderParameters.from(
+				JwtClaimsSet.builder()
+						.issuer("https://idp.example.com")
+						.subject("user-1")
+						.issuedAt(now)
+						.expiresAt(now.plusSeconds(300))
+						.build()));
+		String oldKid = oldJwt.getHeaders().get("kid").toString();
+
+		// 触发轮换
+		SigningKeyStore.StoredKey rotated = isolatedStore.rotateKey(Duration.ofHours(24));
+		String newKid = rotated.keyId();
+		assertThat(newKid).isNotEqualTo(oldKid);
+
+		List<JWK> jwksAfterRotate = allKeys(isolatedSource);
+		assertThat(jwksAfterRotate).extracting(JWK::getKeyID).containsExactly(newKid, oldKid);
+		// 只有新 ACTIVE 密钥带私钥，旧 VERIFY_ONLY 仅含公钥
+		assertThat(jwksAfterRotate.get(0).isPrivate()).isTrue();
+		assertThat(jwksAfterRotate.get(1).isPrivate()).isFalse();
+
+		// 新签发令牌必须使用新 kid
+		Jwt newJwt = encoder.encode(JwtEncoderParameters.from(
+				JwtClaimsSet.builder()
+						.issuer("https://idp.example.com")
+						.subject("user-1")
+						.issuedAt(now)
+						.expiresAt(now.plusSeconds(300))
+						.build()));
+		assertThat(newJwt.getHeaders().get("kid").toString()).isEqualTo(newKid);
+
+		// 旧令牌仍可通过新旧并存的 JWKS 验签
+		NimbusJwtDecoder oldDecoder = NimbusJwtDecoder
+				.withPublicKey(jwksAfterRotate.get(1).toRSAKey().toRSAPublicKey()).build();
+		assertThat(oldDecoder.decode(oldJwt.getTokenValue()).getSubject()).isEqualTo("user-1");
+
+		// 模拟宽限期已过：刷新后旧公钥应从 JWKS 中移除
+		jdbcTemplate.update(
+				"UPDATE oauth2_signing_key SET expires_at = ? WHERE key_id = ?",
+				Timestamp.from(now.minusSeconds(10)), oldKid);
+		TokenConfig afterExpiry = new TokenConfig(isolatedStore, userRepository);
+		List<JWK> jwksAfterExpiry = allKeys(afterExpiry.jwkSource());
+		assertThat(jwksAfterExpiry).extracting(JWK::getKeyID).containsExactly(newKid);
+	}
+
+	private static String firstKeyId(JWKSource<SecurityContext> source) throws Exception {
+		List<JWK> keys = allKeys(source);
+		assertFalse(keys.isEmpty(), "JWKSet 不应为空");
+		return keys.get(0).getKeyID();
+	}
+
+	private static List<JWK> allKeys(JWKSource<SecurityContext> source) throws Exception {
+		return source.get(new JWKSelector(new JWKMatcher.Builder().build()), null);
+	}
 }

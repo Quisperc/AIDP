@@ -7,12 +7,14 @@ import cn.civer.authserver.service.AuditService;
 import cn.civer.authserver.service.UserAdminService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.util.UriComponentsBuilder;
 
 /**
  * 管理台 · 用户管理（服务端渲染）。
@@ -39,12 +41,50 @@ public class AdminUserController {
 	}
 
 	@GetMapping
-	public String list(@RequestParam(defaultValue = "0") int page, Model model) {
-		PageResult<UserResponse> pager = userAdminService.listUsers(page, PageResult.DEFAULT_SIZE);
+	public String list(@RequestParam(defaultValue = "0") int page,
+			@RequestParam(required = false) String q,
+			@RequestParam(required = false) String enabled,
+			@RequestParam(required = false) String role,
+			Model model) {
+		Boolean enabledFilter = parseEnabled(enabled);
+		String roleFilter = StringUtils.hasText(role) ? role.trim() : null;
+		String queryFilter = StringUtils.hasText(q) ? q.trim() : null;
+		PageResult<UserResponse> pager = userAdminService.listUsers(
+				queryFilter, enabledFilter, roleFilter, page, PageResult.DEFAULT_SIZE);
 		model.addAttribute("pager", pager);
 		model.addAttribute("users", pager.items());
+		model.addAttribute("q", queryFilter);
+		model.addAttribute("enabled", enabledFilter == null ? "" : enabledFilter.toString());
+		model.addAttribute("role", roleFilter == null ? "" : roleFilter);
+		model.addAttribute("prevUrl", pagerUrl(pager.page() - 1, queryFilter, enabledFilter, roleFilter));
+		model.addAttribute("nextUrl", pagerUrl(pager.page() + 1, queryFilter, enabledFilter, roleFilter));
 		model.addAttribute("active", "users");
 		return "admin/users";
+	}
+
+	private static Boolean parseEnabled(String value) {
+		if ("true".equalsIgnoreCase(value)) {
+			return Boolean.TRUE;
+		}
+		if ("false".equalsIgnoreCase(value)) {
+			return Boolean.FALSE;
+		}
+		return null;
+	}
+
+	private static String pagerUrl(int page, String q, Boolean enabled, String role) {
+		UriComponentsBuilder builder = UriComponentsBuilder.fromPath("/admin/users")
+				.queryParam("page", page);
+		if (q != null) {
+			builder.queryParam("q", q);
+		}
+		if (enabled != null) {
+			builder.queryParam("enabled", enabled);
+		}
+		if (role != null) {
+			builder.queryParam("role", role);
+		}
+		return builder.toUriString();
 	}
 
 	@GetMapping("/new")

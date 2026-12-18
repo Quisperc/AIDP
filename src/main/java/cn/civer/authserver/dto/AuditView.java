@@ -36,7 +36,7 @@ public record AuditView(
 				log.getIp());
 	}
 
-	private static String label(String action) {
+	public static String label(String action) {
 		if (action == null) {
 			return "";
 		}
@@ -49,6 +49,9 @@ public record AuditView(
 			case "CLIENT_DELETE" -> "删除客户端";
 			case "ACCOUNT_UPDATE" -> "修改账号资料";
 			case "AUTHZ_REVOKE" -> "撤销应用授权";
+			case "ADMIN_LOGIN" -> "管理员登录";
+			case "LOGIN_BLOCKED" -> "登录触发限流";
+			case "SIGNING_KEY_ROTATE" -> "轮换签名密钥";
 			default -> action;
 		};
 	}

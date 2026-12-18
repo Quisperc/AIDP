@@ -4,20 +4,20 @@ import cn.civer.authserver.dto.AuditView;
 import cn.civer.authserver.dto.PageResult;
 import cn.civer.authserver.entity.AdminAuditLog;
 import cn.civer.authserver.repository.AdminAuditLogRepository;
+import cn.civer.authserver.security.ClientIpResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.time.Instant;
+import java.util.List;
 
 /**
  * 操作审计：管理台写操作，以及普通用户在 /account 的自助写操作。
@@ -43,6 +43,21 @@ public class AuditService {
 	public static final String CLIENT_DELETE = "CLIENT_DELETE";
 	public static final String ACCOUNT_UPDATE = "ACCOUNT_UPDATE";
 	public static final String AUTHZ_REVOKE = "AUTHZ_REVOKE";
+	public static final String ADMIN_LOGIN = "ADMIN_LOGIN";
+	public static final String LOGIN_BLOCKED = "LOGIN_BLOCKED";
+	public static final String SIGNING_KEY_ROTATE = "SIGNING_KEY_ROTATE";
+
+	public record ActionOption(String code, String label) {
+	}
+
+	private static final List<ActionOption> KNOWN_ACTIONS = List.of(
+			USER_CREATE, USER_UPDATE, USER_DISABLE,
+			CLIENT_CREATE, CLIENT_UPDATE, CLIENT_DELETE,
+			ACCOUNT_UPDATE, AUTHZ_REVOKE,
+			ADMIN_LOGIN, LOGIN_BLOCKED, SIGNING_KEY_ROTATE)
+			.stream()
+			.map(code -> new ActionOption(code, AuditView.label(code)))
+			.toList();
 
 	private static final Logger log = LoggerFactory.getLogger(AuditService.class);
 	private static final int MAX_TARGET_LENGTH = 255;
@@ -56,9 +71,18 @@ public class AuditService {
 
 	@Transactional(propagation = Propagation.REQUIRES_NEW)
 	public void record(String action, String target, String detail) {
+		recordSystem(currentActor(), action, target, detail);
+	}
+
+	/**
+	 * 系统事件审计重载：用于登录成功处理器或事件监听器等可能尚未写入 SecurityContext 的场景。
+	 */
+	@Transactional(propagation = Propagation.REQUIRES_NEW)
+	public void recordSystem(String actor, String action, String target, String detail) {
 		try {
+			String safeActor = actor == null || actor.isBlank() ? "unknown" : actor;
 			repository.save(new AdminAuditLog(
-					currentActor(), action, truncate(target, MAX_TARGET_LENGTH),
+					safeActor, action, truncate(target, MAX_TARGET_LENGTH),
 					truncate(detail, MAX_DETAIL_LENGTH), currentIp(), Instant.now()));
 		} catch (Exception e) {
 			log.warn("[audit] 记录失败（不影响业务）: action={}, target={}, reason={}",
@@ -67,11 +91,19 @@ public class AuditService {
 	}
 
 	public PageResult<AuditView> list(int page, int size) {
-		long total = repository.count();
+		return list(null, null, null, page, size);
+	}
+
+	public PageResult<AuditView> list(String actor, String action, String target, int page, int size) {
+		long total = repository.countFiltered(actor, action, target);
 		int totalPages = size <= 0 ? 0 : (int) ((total + size - 1) / size);
 		int safePage = total == 0 ? 0 : Math.min(Math.max(page, 0), totalPages - 1);
-		var result = repository.findAllByOrderByIdDesc(PageRequest.of(safePage, size));
-		return PageResult.of(result.getContent().stream().map(AuditView::from).toList(), safePage, size, total);
+		var result = repository.findFilteredOrderByIdDesc(actor, action, target, safePage, size);
+		return PageResult.of(result.stream().map(AuditView::from).toList(), safePage, size, total);
+	}
+
+	public List<ActionOption> knownActions() {
+		return KNOWN_ACTIONS;
 	}
 
 	private static String currentActor() {
@@ -87,16 +119,7 @@ public class AuditService {
 	 * 只取第一个（最靠近客户端的）地址，且只用于留痕，不作为鉴权依据。
 	 */
 	private static String currentIp() {
-		HttpServletRequest request = currentRequest();
-		if (request == null) {
-			return null;
-		}
-		String forwarded = request.getHeader("X-Forwarded-For");
-		if (StringUtils.hasText(forwarded)) {
-			String first = forwarded.split(",")[0].trim();
-			return truncate(first, 64);
-		}
-		return truncate(request.getRemoteAddr(), 64);
+		return ClientIpResolver.resolve(currentRequest());
 	}
 
 	private static HttpServletRequest currentRequest() {
