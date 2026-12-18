@@ -9,6 +9,9 @@
 #
 # 服务器侧目录约定见 deploy/README.md —— 那部分不在仓库里，属于必须人工核对的前提。
 
+include:
+  - https://cnb.cool/civer/dev-env/-/blob/main/vscode.yml
+
 "auth-v*":
   tag_push:
     - imports:
