@@ -137,10 +137,13 @@ app:
     ip-window: ${LOGIN_IP_GUARD_WINDOW:5m}
 
   cleanup:
-    # 定期清理已全部过期的 oauth2_authorization 记录
+    # 定期清理已全部过期的 oauth2_authorization 与超宽限期的 VERIFY_ONLY 签名密钥
+    # 多实例部署时仅在主节点保持 true，其余节点设为 false
     enabled: ${AUTHZ_CLEANUP_ENABLED:true}
     cron: ${AUTHZ_CLEANUP_CRON:0 30 3 * * *}
     retention-buffer: ${AUTHZ_CLEANUP_RETENTION_BUFFER:1h}
+    # 审计日志保留天数（0 表示永久保留，不自动删除合规留痕）
+    audit-retention-days: ${AUDIT_RETENTION_DAYS:0}
 
   bootstrap:
     # 空库时是否写入演示账号 admin / user。
