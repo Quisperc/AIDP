@@ -260,7 +260,7 @@ form > .btn-submit {
 .btn-submit {
   background: var(--md-primary);
   color: var(--md-on-primary);
-  box-shadow: 0 2px 8px -2px rgba(52, 82, 196, 0.35);
+  box-shadow: var(--brand-shadow);
 }
 
 .btn-primary:hover,
@@ -268,7 +268,7 @@ form > .btn-submit {
 .btn-submit:hover {
   background: var(--md-primary-hover);
   color: var(--md-on-primary);
-  box-shadow: 0 4px 14px -4px rgba(52, 82, 196, 0.42);
+  box-shadow: var(--brand-shadow-hover);
 }
 
 .btn-tonal {

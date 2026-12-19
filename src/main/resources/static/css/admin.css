@@ -342,13 +342,13 @@ a:hover {
   background: var(--md-primary);
   border-color: transparent;
   color: var(--md-on-primary);
-  box-shadow: 0 2px 8px -3px rgba(52, 82, 196, 0.35);
+  box-shadow: var(--brand-shadow);
 }
 
 .btn-primary:hover {
   background: var(--md-primary-hover);
   color: var(--md-on-primary);
-  box-shadow: 0 4px 12px -4px rgba(52, 82, 196, 0.42);
+  box-shadow: var(--brand-shadow-hover);
 }
 
 .btn-danger {
