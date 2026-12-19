@@ -4,155 +4,143 @@
 <head th:replace="~{fragments/admin :: head(${client == null ? '注册客户端' : '编辑客户端'})}"></head>
 
 <body>
-	<header th:replace="~{fragments/admin :: topbar('clients')}"></header>
+	<div class="app-shell">
+		<aside th:replace="~{fragments/admin :: sidebar('clients')}"></aside>
 
-	<main class="main main-settings">
-		<div class="page-head">
-			<div>
-				<h1 class="page-title" th:text="${client == null} ? '注册客户端' : '编辑客户端'">注册客户端</h1>
-				<p class="page-desc">
-					子系统必须先在认证中心备案，授权请求才会被接受；Redirect URI 需与子系统实际回调地址完全一致。
-				</p>
+		<div class="workspace">
+			<header th:replace="~{fragments/admin :: mobilebar}"></header>
+
+			<div class="ws-head">
+				<div class="ws-title-group">
+					<h1 class="ws-title" th:text="${client == null} ? '注册客户端' : '编辑客户端'">注册客户端</h1>
+					<span class="ws-sub">纯 M2M 服务可留空 Redirect URI</span>
+				</div>
+				<div class="ws-actions">
+					<a class="btn btn-sm" th:href="@{/admin/clients}">返回列表</a>
+				</div>
 			</div>
-			<a class="btn" th:href="@{/admin/clients}">返回列表</a>
+
+			<main class="ws-body is-scroll">
+				<div class="standalone-card">
+					<div th:replace="~{fragments/admin :: alerts}"></div>
+
+					<section class="panel" data-tabs>
+						<div class="modal-tabs" role="tablist">
+							<button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-tab-target="basic">基础与回调</button>
+							<button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab-target="policy">安全与令牌策略</button>
+						</div>
+						<form th:action="@{${actionPath}}" method="post">
+							<div class="panel-body">
+								<div data-tab-panel="basic">
+									<div class="form-grid-2">
+										<div class="field" th:if="${client != null}">
+											<span class="field-label">Client ID（不可修改）</span>
+											<div class="input-static" th:text="${client.clientId}">client-id</div>
+										</div>
+										<div class="field" th:if="${client == null}">
+											<label class="field-label" for="clientId">Client ID</label>
+											<input class="input" id="clientId" name="clientId" type="text" required
+												autocomplete="off" th:value="${form?.clientId}" placeholder="例如 report-portal" />
+										</div>
+										<div class="field">
+											<label class="field-label" for="clientName">显示名称</label>
+											<input class="input" id="clientName" name="clientName" type="text"
+												th:value="${client != null ? client.clientName : form?.clientName}"
+												placeholder="展示在授权同意页的名称" />
+										</div>
+									</div>
+
+									<div class="field">
+										<label class="field-label" for="clientSecret"
+											th:text="${client == null} ? 'Client Secret' : '重置 Client Secret（留空不修改）'">Client Secret</label>
+										<div class="input-wrap">
+											<input class="input" id="clientSecret" name="clientSecret" type="password"
+												th:required="${client == null}" autocomplete="new-password"
+												placeholder="建议用随机长串，通过环境变量注入" />
+											<button type="button" class="pwd-toggle" data-toggle-password="clientSecret"
+												aria-label="显示密钥" aria-pressed="false">
+												<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5C6.5 5 2 9.2 1 12c1 2.8 5.5 7 11 7s10-4.2 11-7c-1-2.8-5.5-7-11-7zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>
+											</button>
+										</div>
+									</div>
+
+									<div class="field">
+										<label class="field-label" for="redirectUri">Redirect URI（多个用英文逗号分隔）</label>
+										<textarea class="textarea" id="redirectUri" name="redirectUri" rows="2"
+											placeholder="https://app.example.com/login/oauth2/code/oidc-client"
+											th:text="${client != null ? client.redirectUri : form?.redirectUri}"></textarea>
+									</div>
+
+									<div class="field">
+										<label class="field-label" for="postLogoutRedirectUri">Post Logout Redirect URI</label>
+										<input class="input" id="postLogoutRedirectUri" name="postLogoutRedirectUri" type="text"
+											th:value="${client != null ? client.postLogoutRedirectUri : form?.postLogoutRedirectUri}"
+											placeholder="https://app.example.com/login" />
+									</div>
+								</div>
+
+								<div data-tab-panel="policy" hidden>
+									<div class="form-grid-2">
+										<div class="field">
+											<span class="field-label">要求 PKCE</span>
+											<div class="seg-radio" role="radiogroup" aria-label="要求 PKCE">
+												<label><input type="radio" name="requirePkce" value="true"
+													th:checked="${client != null ? client.requirePkce : (form == null or form.requirePkce == null or form.requirePkce)}" /><span>是（推荐）</span></label>
+												<label><input type="radio" name="requirePkce" value="false"
+													th:checked="${client != null ? !client.requirePkce : (form != null and form.requirePkce != null and !form.requirePkce)}" /><span>否（兼容）</span></label>
+											</div>
+										</div>
+										<div class="field">
+											<span class="field-label">要求授权同意页</span>
+											<div class="seg-radio" role="radiogroup" aria-label="要求授权同意页">
+												<label><input type="radio" name="requireConsent" value="true"
+													th:checked="${client != null ? client.requireConsent : (form == null or form.requireConsent == null or form.requireConsent)}" /><span>是（默认）</span></label>
+												<label><input type="radio" name="requireConsent" value="false"
+													th:checked="${client != null ? !client.requireConsent : (form != null and form.requireConsent != null and !form.requireConsent)}" /><span>免同意</span></label>
+											</div>
+										</div>
+									</div>
+
+									<div class="form-grid-2">
+										<div class="field">
+											<span class="field-label">启用 M2M (client_credentials)</span>
+											<div class="seg-radio" role="radiogroup" aria-label="启用 M2M">
+												<label><input type="radio" name="enableClientCredentials" value="false"
+													th:checked="${client != null ? !client.enableClientCredentials : (form == null or form.enableClientCredentials == null or !form.enableClientCredentials)}" /><span>关闭</span></label>
+												<label><input type="radio" name="enableClientCredentials" value="true"
+													th:checked="${client != null ? client.enableClientCredentials : (form != null and form.enableClientCredentials != null and form.enableClientCredentials)}" /><span>启用</span></label>
+											</div>
+										</div>
+										<div class="field">
+											<label class="field-label" for="accessTokenTtlMinutes">Access Token 有效期（分钟）</label>
+											<input class="input" id="accessTokenTtlMinutes" name="accessTokenTtlMinutes"
+												type="number" min="1" max="43200"
+												th:value="${client != null ? client.accessTokenTtlMinutes : form?.accessTokenTtlMinutes}"
+												th:placeholder="'默认 ' + ${defaultTtlMinutes} + ' 分钟'" />
+											<div class="preset-row">
+												<button type="button" class="btn-chip" data-set-value="#accessTokenTtlMinutes" data-value="15">15分</button>
+												<button type="button" class="btn-chip" data-set-value="#accessTokenTtlMinutes" data-value="30">30分</button>
+												<button type="button" class="btn-chip" data-set-value="#accessTokenTtlMinutes" data-value="60">1小时</button>
+												<button type="button" class="btn-chip" data-set-value="#accessTokenTtlMinutes" data-value="1440">24小时</button>
+											</div>
+										</div>
+									</div>
+								</div>
+
+								<div class="form-actions">
+									<a class="btn" th:href="@{/admin/clients}">取消</a>
+									<button type="submit" class="btn btn-primary"
+										th:text="${client == null} ? '注册' : '保存'">注册</button>
+								</div>
+							</div>
+						</form>
+					</section>
+				</div>
+			</main>
 		</div>
+	</div>
 
-		<div th:replace="~{fragments/admin :: alerts}"></div>
-
-		<form class="form" th:action="@{${actionPath}}" method="post">
-			<div class="settings-stack">
-				<section class="settings-section">
-					<div class="settings-meta">
-						<h2 class="settings-title">凭据与标识</h2>
-						<p class="settings-desc">Client ID 创建后不可更改。编辑时 Secret 留空表示沿用原哈希。</p>
-					</div>
-					<div class="card">
-						<div class="card-body">
-							<div class="field" th:if="${client != null}">
-								<span class="field-label">Client ID</span>
-								<div class="cell-mono" style="font-size: var(--fs-subhead);" th:text="${client.clientId}">client-id</div>
-							</div>
-
-							<div class="field" th:if="${client == null}">
-								<label class="field-label" for="clientId">Client ID</label>
-								<input class="input" id="clientId" name="clientId" type="text" required
-									autocomplete="off" th:value="${form?.clientId}" placeholder="例如 report-portal" />
-							</div>
-
-							<div class="field">
-								<label class="field-label" for="clientName">显示名称</label>
-								<input class="input" id="clientName" name="clientName" type="text"
-									th:value="${client != null ? client.clientName : form?.clientName}"
-									placeholder="展示在授权同意页的名称" />
-							</div>
-
-							<div class="field">
-								<label class="field-label" for="clientSecret"
-									th:text="${client == null} ? 'Client Secret' : '重置 Client Secret（留空不修改）'">Client Secret</label>
-								<div class="input-wrap">
-									<input class="input" id="clientSecret" name="clientSecret" type="password"
-										th:required="${client == null}" autocomplete="new-password"
-										placeholder="建议用随机长串，子系统中通过环境变量注入" />
-									<button type="button" class="pwd-toggle" data-toggle-password="clientSecret"
-										aria-label="显示密钥" aria-pressed="false">
-										<svg viewBox="0 0 24 24" aria-hidden="true">
-											<path d="M12 5C6.5 5 2 9.2 1 12c1 2.8 5.5 7 11 7s10-4.2 11-7c-1-2.8-5.5-7-11-7zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" />
-										</svg>
-									</button>
-								</div>
-							</div>
-						</div>
-					</div>
-				</section>
-
-				<section class="settings-section">
-					<div class="settings-meta">
-						<h2 class="settings-title">回调地址</h2>
-						<p class="settings-desc">仅授权码登录模式需要填写；纯 <code>client_credentials</code>（M2M）服务可留空。</p>
-					</div>
-					<div class="card">
-						<div class="card-body">
-							<div class="field">
-								<label class="field-label" for="redirectUri">Redirect URI</label>
-								<textarea class="textarea" id="redirectUri" name="redirectUri" rows="3"
-									placeholder="https://app.example.com/login/oauth2/code/oidc-client"
-									th:text="${client != null ? client.redirectUri : form?.redirectUri}"></textarea>
-								<p class="field-hint">多个地址用英文逗号分隔，纯 M2M 后端服务可留空。</p>
-							</div>
-
-							<div class="field">
-								<label class="field-label" for="postLogoutRedirectUri">Post Logout Redirect URI</label>
-								<input class="input" id="postLogoutRedirectUri" name="postLogoutRedirectUri" type="text"
-									th:value="${client != null ? client.postLogoutRedirectUri : form?.postLogoutRedirectUri}"
-									placeholder="https://app.example.com/login" />
-								<p class="field-hint">RP-Initiated Logout 退出后允许精确回跳的地址。</p>
-							</div>
-						</div>
-					</div>
-				</section>
-
-				<section class="settings-section">
-					<div class="settings-meta">
-						<h2 class="settings-title">协议与安全策略</h2>
-						<p class="settings-desc">公网应用请始终开启 PKCE 与授权同意页；仅内部受信系统建议免同意。</p>
-					</div>
-					<div class="card">
-						<div class="card-body">
-							<div class="form-grid-2">
-								<div class="field">
-									<label class="field-label" for="requirePkce">要求 PKCE</label>
-									<select class="select" id="requirePkce" name="requirePkce">
-										<option value="true"
-											th:selected="${client != null ? client.requirePkce : (form == null or form.requirePkce == null or form.requirePkce)}">是（推荐）</option>
-										<option value="false"
-											th:selected="${client != null ? !client.requirePkce : (form != null and form.requirePkce != null and !form.requirePkce)}">否（兼容老系统）</option>
-									</select>
-								</div>
-
-								<div class="field">
-									<label class="field-label" for="requireConsent">要求授权同意页</label>
-									<select class="select" id="requireConsent" name="requireConsent">
-										<option value="true"
-											th:selected="${client != null ? client.requireConsent : (form == null or form.requireConsent == null or form.requireConsent)}">是（默认）</option>
-										<option value="false"
-											th:selected="${client != null ? !client.requireConsent : (form != null and form.requireConsent != null and !form.requireConsent)}">否（仅内部受信）</option>
-									</select>
-								</div>
-							</div>
-
-							<div class="form-grid-2">
-								<div class="field">
-									<label class="field-label" for="accessTokenTtlMinutes">Access Token 有效期（分钟）</label>
-									<input class="input" id="accessTokenTtlMinutes" name="accessTokenTtlMinutes"
-										type="number" min="1" max="43200"
-										th:value="${client != null ? client.accessTokenTtlMinutes : form?.accessTokenTtlMinutes}"
-										th:placeholder="'默认 ' + ${defaultTtlMinutes} + ' 分钟'" />
-								</div>
-
-								<div class="field">
-									<label class="field-label" for="enableClientCredentials">启用 M2M (client_credentials)</label>
-									<select class="select" id="enableClientCredentials" name="enableClientCredentials">
-										<option value="false"
-											th:selected="${client != null ? !client.enableClientCredentials : (form == null or form.enableClientCredentials == null or !form.enableClientCredentials)}">否（默认）</option>
-										<option value="true"
-											th:selected="${client != null ? client.enableClientCredentials : (form != null and form.enableClientCredentials != null and form.enableClientCredentials)}">是（允许 M2M）</option>
-									</select>
-								</div>
-							</div>
-
-							<div class="form-actions">
-								<a class="btn" th:href="@{/admin/clients}">取消</a>
-								<button type="submit" class="btn btn-primary"
-									th:text="${client == null} ? '注册' : '保存'">注册</button>
-							</div>
-						</div>
-					</div>
-				</section>
-			</div>
-		</form>
-	</main>
-
-	<footer class="footer">AIDP 统一身份认证 · 管理台</footer>
+	<nav th:replace="~{fragments/admin :: tabbar('clients')}"></nav>
 </body>
 
 </html>

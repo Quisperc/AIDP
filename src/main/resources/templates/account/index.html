@@ -1,173 +1,206 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{fragments/admin :: head('账号')}"></head>
+<head th:replace="~{fragments/admin :: head('账号设置')}"></head>
 
 <body>
-	<header th:replace="~{fragments/admin :: topbar('profile')}"></header>
+	<div class="app-shell">
+		<aside th:replace="~{fragments/admin :: sidebar('profile')}"></aside>
 
-	<main class="main main-settings">
-		<div class="page-head">
-			<div>
-				<h1 class="page-title">账号设置</h1>
-				<p class="page-desc">维护个人资料、登录凭据与已授权应用。</p>
+		<div class="workspace">
+			<header th:replace="~{fragments/admin :: mobilebar}"></header>
+
+			<div class="ws-head">
+				<div class="ws-title-group">
+					<h1 class="ws-title">账号设置</h1>
+					<span class="ws-sub">个人资料、登录凭据与授权应用一屏管理</span>
+				</div>
+				<div class="ws-actions">
+					<a class="btn" th:href="@{/account/authorizations}">已授权应用</a>
+				</div>
 			</div>
-			<a class="btn" th:href="@{/account/authorizations}">已授权应用</a>
-		</div>
 
-		<div th:replace="~{fragments/admin :: alerts}"></div>
+			<main class="ws-body is-scroll">
+				<div th:replace="~{fragments/admin :: alerts}"></div>
 
-		<div class="settings-stack">
-			<section class="settings-section">
-				<div class="settings-meta">
-					<h2 class="settings-title">身份概览</h2>
-					<p class="settings-desc">主体标识（sub）创建后永不改变，子系统按 (iss, sub) 关联账号。</p>
-				</div>
-				<div class="card">
-					<div class="meta-list">
-						<div class="meta-row">
-							<span class="meta-label">当前显示名</span>
-							<span class="badge badge-ok" th:text="${displayName}">admin</span>
+				<div class="bento-account">
+					<!-- 左：身份概览卡片 -->
+					<section class="panel" style="align-self:start;">
+						<div class="profile-hero">
+							<span class="profile-avatar" aria-hidden="true"
+								th:text="${#strings.isEmpty(displayName) ? 'U' : #strings.substring(displayName, 0, 1)}">A</span>
+							<div style="min-width:0;">
+								<div class="profile-name" th:text="${displayName}">admin</div>
+								<div class="profile-sub cell-mono" th:text="${account.username}">admin</div>
+							</div>
 						</div>
-						<div class="meta-row">
-							<span class="meta-label">登录名</span>
-							<span class="meta-value cell-mono" th:text="${account.username}">admin</span>
+						<div class="meta-list">
+							<div class="meta-row">
+								<span class="meta-label">邮箱状态</span>
+								<span class="badge"
+									th:classappend="${account.emailVerified} ? 'badge-ok' : 'badge-warn'"
+									th:text="${account.emailVerified} ? '已验证' : '未验证'">未验证</span>
+							</div>
+							<div class="meta-row" style="flex-direction:column;align-items:flex-start;gap:6px;">
+								<span class="meta-label">主体标识（sub，创建后永不改变）</span>
+								<span class="copy-row">
+									<code th:text="${account.publicId}">uuid</code>
+									<button type="button" class="btn-chip" th:attr="data-copy=${account.publicId}">复制</button>
+								</span>
+							</div>
+							<div class="meta-row">
+								<span class="meta-label">关联授权</span>
+								<a class="btn btn-sm" th:href="@{/account/authorizations}">管理已授权应用</a>
+							</div>
 						</div>
-						<div class="meta-row">
-							<span class="meta-label">主体标识（sub）</span>
-							<span class="copy-row">
-								<code th:text="${account.publicId}">uuid</code>
-								<button type="button" class="btn-chip" th:attr="data-copy=${account.publicId}">复制</button>
-							</span>
+					</section>
+
+					<!-- 右：基本资料 + 安全操作入口（点击弹窗） -->
+					<section class="panel" style="align-self:start;">
+						<div class="panel-head">
+							<h2 class="panel-title">基本资料</h2>
+							<span class="ws-sub" style="display:inline;">修改资料不会触发登出</span>
 						</div>
-					</div>
-				</div>
-			</section>
-
-			<section class="settings-section">
-				<div class="settings-meta">
-					<h2 class="settings-title">基本资料</h2>
-					<p class="settings-desc">修改资料不会触发登出。仅在子系统请求对应 scope 时提供。</p>
-				</div>
-				<div class="card">
-					<div class="card-body">
-						<form class="form" th:action="@{/account/profile}" method="post">
-							<div class="field">
-								<label class="field-label" for="email">邮箱</label>
-								<input class="input" id="email" name="email" type="email"
-									th:value="${account.email}" placeholder="name@example.com" />
-								<p class="field-hint">
-									自助填写会标记为「未验证」，当前状态：<span th:text="${account.emailVerified} ? '已验证' : '未验证'">未验证</span>。
-								</p>
-							</div>
-							<div class="field">
-								<label class="field-label" for="nickname">昵称</label>
-								<input class="input" id="nickname" name="nickname" type="text"
-									th:value="${account.nickname}" th:placeholder="${account.username}" />
-								<p class="field-hint">作为 profile 权限下的 nickname 提供给应用，留空则显示登录名。</p>
-							</div>
-							<div class="form-actions">
-								<button type="submit" class="btn btn-primary">保存资料</button>
-							</div>
-						</form>
-					</div>
-				</div>
-			</section>
-
-			<section class="settings-section">
-				<div class="settings-meta">
-					<h2 class="settings-title">修改密码</h2>
-					<p class="settings-desc">修改后会吊销全部已签发令牌与在线会话，并要求重新登录。</p>
-				</div>
-				<div class="card">
-					<div class="card-body">
-						<form class="form" th:action="@{/account/password}" method="post">
-							<div class="field">
-								<label class="field-label" for="currentPassword">原密码</label>
-								<div class="input-wrap">
-									<input class="input" id="currentPassword" name="currentPassword" type="password"
-										autocomplete="current-password" required />
-									<button type="button" class="pwd-toggle" data-toggle-password="currentPassword"
-										aria-label="显示密码" aria-pressed="false">
-										<svg viewBox="0 0 24 24" aria-hidden="true">
-											<path d="M12 5C6.5 5 2 9.2 1 12c1 2.8 5.5 7 11 7s10-4.2 11-7c-1-2.8-5.5-7-11-7zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" />
-										</svg>
-									</button>
-								</div>
-							</div>
-							<div class="form-grid-2">
-								<div class="field">
-									<label class="field-label" for="newPassword">新密码</label>
-									<div class="input-wrap">
-										<input class="input" id="newPassword" name="newPassword" type="password"
-											autocomplete="new-password" minlength="8" required placeholder="至少 8 位" />
-										<button type="button" class="pwd-toggle" data-toggle-password="newPassword"
-											aria-label="显示密码" aria-pressed="false">
-											<svg viewBox="0 0 24 24" aria-hidden="true">
-												<path d="M12 5C6.5 5 2 9.2 1 12c1 2.8 5.5 7 11 7s10-4.2 11-7c-1-2.8-5.5-7-11-7zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" />
-											</svg>
-										</button>
+						<div class="panel-body">
+							<form th:action="@{/account/profile}" method="post">
+								<div class="form-grid-2">
+									<div class="field">
+										<label class="field-label" for="email">邮箱</label>
+										<input class="input" id="email" name="email" type="email"
+											th:value="${account.email}" placeholder="name@example.com" />
+										<p class="field-hint">自助修改会标记为「未验证」。</p>
+									</div>
+									<div class="field">
+										<label class="field-label" for="nickname">昵称</label>
+										<input class="input" id="nickname" name="nickname" type="text"
+											th:value="${account.nickname}" th:placeholder="${account.username}" />
+										<p class="field-hint">留空则显示登录名。</p>
 									</div>
 								</div>
-								<div class="field">
-									<label class="field-label" for="confirmPassword">确认新密码</label>
-									<div class="input-wrap">
-										<input class="input" id="confirmPassword" name="confirmPassword" type="password"
-											autocomplete="new-password" minlength="8" required />
-										<button type="button" class="pwd-toggle" data-toggle-password="confirmPassword"
-											aria-label="显示密码" aria-pressed="false">
-											<svg viewBox="0 0 24 24" aria-hidden="true">
-												<path d="M12 5C6.5 5 2 9.2 1 12c1 2.8 5.5 7 11 7s10-4.2 11-7c-1-2.8-5.5-7-11-7zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" />
-											</svg>
-										</button>
-									</div>
+								<div class="form-actions">
+									<button type="submit" class="btn btn-primary">保存资料</button>
 								</div>
-							</div>
-							<div class="form-actions">
-								<button type="submit" class="btn btn-primary">修改并退出</button>
-							</div>
-						</form>
-					</div>
-				</div>
-			</section>
+							</form>
+						</div>
 
-			<section class="settings-section">
-				<div class="settings-meta">
-					<h2 class="settings-title">修改登录名</h2>
-					<p class="settings-desc">仅改变登录名，主体标识（sub）与各子系统关联保持不变；改名后会吊销现有授权并要求重登。</p>
-				</div>
-				<div class="card">
-					<div class="card-body">
-						<form class="form" th:action="@{/account/username}" method="post">
-							<div class="field">
-								<label class="field-label" for="newUsername">新登录名</label>
-								<input class="input" id="newUsername" name="newUsername" type="text"
-									autocomplete="off" required />
-							</div>
-							<div class="field">
-								<label class="field-label" for="renamePassword">原密码</label>
-								<div class="input-wrap">
-									<input class="input" id="renamePassword" name="currentPassword" type="password"
-										autocomplete="current-password" required />
-									<button type="button" class="pwd-toggle" data-toggle-password="renamePassword"
-										aria-label="显示密码" aria-pressed="false">
-										<svg viewBox="0 0 24 24" aria-hidden="true">
-											<path d="M12 5C6.5 5 2 9.2 1 12c1 2.8 5.5 7 11 7s10-4.2 11-7c-1-2.8-5.5-7-11-7zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" />
-										</svg>
-									</button>
+						<div class="action-list">
+							<div class="action-row">
+								<div>
+									<div class="action-row-title">登录密码</div>
+									<div class="action-row-desc">修改后会吊销全部已签发令牌与在线会话，需重新登录。</div>
 								</div>
+								<button type="button" class="btn btn-sm" data-open-modal="passwordModal">修改密码</button>
 							</div>
-							<div class="form-actions">
-								<button type="submit" class="btn btn-primary">修改并退出</button>
+							<div class="action-row">
+								<div>
+									<div class="action-row-title">登录名</div>
+									<div class="action-row-desc">仅改变登录名，主体标识（sub）保持不变；修改后需重登。</div>
+								</div>
+								<button type="button" class="btn btn-sm" data-open-modal="usernameModal">修改登录名</button>
 							</div>
-						</form>
-					</div>
+						</div>
+					</section>
 				</div>
-			</section>
+			</main>
 		</div>
-	</main>
+	</div>
 
-	<footer class="footer">AIDP 统一身份认证</footer>
+	<nav th:replace="~{fragments/admin :: tabbar('profile')}"></nav>
+
+	<!-- 修改密码浮窗 -->
+	<div class="modal-backdrop" id="passwordModal" aria-hidden="true">
+		<div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="passwordModalTitle">
+			<div class="modal-head">
+				<div>
+					<h2 class="modal-title" id="passwordModalTitle">修改密码</h2>
+					<p class="modal-sub">修改成功后将退出所有设备并回到登录页。</p>
+				</div>
+				<button type="button" class="icon-btn" data-close-modal aria-label="关闭">
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+				</button>
+			</div>
+			<form class="modal-form" th:action="@{/account/password}" method="post">
+				<div class="modal-body">
+					<div class="field">
+						<label class="field-label" for="currentPassword">原密码</label>
+						<div class="input-wrap">
+							<input class="input" id="currentPassword" name="currentPassword" type="password"
+								autocomplete="current-password" required />
+							<button type="button" class="pwd-toggle" data-toggle-password="currentPassword"
+								aria-label="显示密码" aria-pressed="false">
+								<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5C6.5 5 2 9.2 1 12c1 2.8 5.5 7 11 7s10-4.2 11-7c-1-2.8-5.5-7-11-7zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>
+							</button>
+						</div>
+					</div>
+					<div class="field">
+						<label class="field-label" for="newPassword">新密码</label>
+						<div class="input-wrap">
+							<input class="input" id="newPassword" name="newPassword" type="password"
+								autocomplete="new-password" minlength="8" required placeholder="至少 8 位" />
+							<button type="button" class="pwd-toggle" data-toggle-password="newPassword"
+								aria-label="显示密码" aria-pressed="false">
+								<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5C6.5 5 2 9.2 1 12c1 2.8 5.5 7 11 7s10-4.2 11-7c-1-2.8-5.5-7-11-7zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>
+							</button>
+						</div>
+					</div>
+					<div class="field">
+						<label class="field-label" for="confirmPassword">确认新密码</label>
+						<div class="input-wrap">
+							<input class="input" id="confirmPassword" name="confirmPassword" type="password"
+								autocomplete="new-password" minlength="8" required />
+							<button type="button" class="pwd-toggle" data-toggle-password="confirmPassword"
+								aria-label="显示密码" aria-pressed="false">
+								<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5C6.5 5 2 9.2 1 12c1 2.8 5.5 7 11 7s10-4.2 11-7c-1-2.8-5.5-7-11-7zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>
+							</button>
+						</div>
+					</div>
+				</div>
+				<div class="modal-foot">
+					<button type="button" class="btn" data-close-modal>取消</button>
+					<button type="submit" class="btn btn-primary">修改并退出</button>
+				</div>
+			</form>
+		</div>
+	</div>
+
+	<!-- 修改登录名浮窗 -->
+	<div class="modal-backdrop" id="usernameModal" aria-hidden="true">
+		<div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="usernameModalTitle">
+			<div class="modal-head">
+				<div>
+					<h2 class="modal-title" id="usernameModalTitle">修改登录名</h2>
+					<p class="modal-sub">修改后吊销现有授权并要求重新登录。</p>
+				</div>
+				<button type="button" class="icon-btn" data-close-modal aria-label="关闭">
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+				</button>
+			</div>
+			<form class="modal-form" th:action="@{/account/username}" method="post">
+				<div class="modal-body">
+					<div class="field">
+						<label class="field-label" for="newUsername">新登录名</label>
+						<input class="input" id="newUsername" name="newUsername" type="text"
+							autocomplete="off" required />
+					</div>
+					<div class="field">
+						<label class="field-label" for="renamePassword">原密码</label>
+						<div class="input-wrap">
+							<input class="input" id="renamePassword" name="currentPassword" type="password"
+								autocomplete="current-password" required />
+							<button type="button" class="pwd-toggle" data-toggle-password="renamePassword"
+								aria-label="显示密码" aria-pressed="false">
+								<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5C6.5 5 2 9.2 1 12c1 2.8 5.5 7 11 7s10-4.2 11-7c-1-2.8-5.5-7-11-7zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>
+							</button>
+						</div>
+					</div>
+				</div>
+				<div class="modal-foot">
+					<button type="button" class="btn" data-close-modal>取消</button>
+					<button type="submit" class="btn btn-primary">修改并退出</button>
+				</div>
+			</form>
+		</div>
+	</div>
 </body>
 
 </html>

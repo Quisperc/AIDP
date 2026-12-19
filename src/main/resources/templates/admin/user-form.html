@@ -4,103 +4,103 @@
 <head th:replace="~{fragments/admin :: head(${user == null ? '新增用户' : '编辑用户'})}"></head>
 
 <body>
-	<header th:replace="~{fragments/admin :: topbar('users')}"></header>
+	<div class="app-shell">
+		<aside th:replace="~{fragments/admin :: sidebar('users')}"></aside>
 
-	<main class="main main-settings">
-		<div class="page-head">
-			<div>
-				<h1 class="page-title" th:text="${user == null} ? '新增用户' : '编辑用户'">新增用户</h1>
-				<p class="page-desc">
-					<span th:if="${user == null}">用户名创建后不可修改；交付初始密码后请提示对方尽快改密。</span>
-					<span th:unless="${user == null}">密码留空表示不修改。重置密码、停用或降级管理员后，现有令牌与在线会话将立即失效。</span>
-				</p>
-			</div>
-			<a class="btn" th:href="@{/admin/users}">返回列表</a>
-		</div>
+		<div class="workspace">
+			<header th:replace="~{fragments/admin :: mobilebar}"></header>
 
-		<div th:replace="~{fragments/admin :: alerts}"></div>
-
-		<section class="settings-section">
-			<div class="settings-meta">
-				<h2 class="settings-title" th:text="${user == null} ? '账号信息' : '基本信息与权限'">账号信息</h2>
-				<p class="settings-desc">管理员可访问整个管理台与密钥轮换功能，请谨慎授予；系统始终保留至少一个启用中的管理员。</p>
-			</div>
-			<div class="card">
-				<div class="card-body">
-					<form class="form" th:action="@{${actionPath}}" method="post">
-						<div class="field" th:if="${user != null}">
-							<span class="field-label">用户名</span>
-							<div class="cell-mono" style="font-size: var(--fs-subhead);" th:text="${user.username}">admin</div>
-							<p class="field-hint">用户名不可在此修改；如需改名请让本人到「账号」页自助操作。</p>
-						</div>
-
-						<div class="field" th:if="${user == null}">
-							<label class="field-label" for="username">用户名</label>
-							<input class="input" id="username" name="username" type="text" required
-								autocomplete="off" th:value="${username}" placeholder="例如 zhangsan" />
-						</div>
-
-						<div class="field">
-							<label class="field-label" for="password"
-								th:text="${user == null} ? '初始密码' : '重置密码（留空不修改）'">密码</label>
-							<div class="input-wrap">
-								<input class="input" id="password" name="password" type="password"
-									th:required="${user == null}" minlength="8" autocomplete="new-password" placeholder="至少 8 位，避免使用弱口令" />
-								<button type="button" class="pwd-toggle" data-toggle-password="password"
-									aria-label="显示密码" aria-pressed="false">
-									<svg viewBox="0 0 24 24" aria-hidden="true">
-										<path d="M12 5C6.5 5 2 9.2 1 12c1 2.8 5.5 7 11 7s10-4.2 11-7c-1-2.8-5.5-7-11-7zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" />
-									</svg>
-								</button>
-							</div>
-						</div>
-
-						<div class="form-grid-2">
-							<div class="field">
-								<label class="field-label" for="email">邮箱</label>
-								<input class="input" id="email" name="email" type="email"
-									th:value="${user != null ? user.email : email}" placeholder="name@example.com" />
-								<p class="field-hint">管理员录入视为已验证。</p>
-							</div>
-
-							<div class="field">
-								<label class="field-label" for="nickname">昵称</label>
-								<input class="input" id="nickname" name="nickname" type="text"
-									th:value="${user != null ? user.nickname : nickname}" />
-								<p class="field-hint">作为 profile 权限下的 nickname。</p>
-							</div>
-						</div>
-
-						<div class="field">
-							<label class="field-label" for="role">角色</label>
-							<select class="select" id="role" name="role">
-								<option value="ROLE_USER"
-									th:selected="${(user != null and user.role == 'ROLE_USER') or (user == null and role != 'ROLE_ADMIN')}">普通用户</option>
-								<option value="ROLE_ADMIN"
-									th:selected="${(user != null and user.role == 'ROLE_ADMIN') or role == 'ROLE_ADMIN'}">管理员</option>
-							</select>
-						</div>
-
-						<div class="field" th:if="${user != null}">
-							<label class="check">
-								<input type="checkbox" name="enabled" value="true" th:checked="${user.enabled}" />
-								<span>启用该账号</span>
-							</label>
-							<p class="field-hint">取消勾选即停用：无法登录并立即吊销令牌与在线会话，历史审计保留。</p>
-						</div>
-
-						<div class="form-actions">
-							<a class="btn" th:href="@{/admin/users}">取消</a>
-							<button type="submit" class="btn btn-primary"
-								th:text="${user == null} ? '创建用户' : '保存'">创建用户</button>
-						</div>
-					</form>
+			<div class="ws-head">
+				<div class="ws-title-group">
+					<h1 class="ws-title" th:text="${user == null} ? '新增用户' : '编辑用户'">新增用户</h1>
+					<span class="ws-sub" th:if="${user == null}">用户名创建后不可修改</span>
+					<span class="ws-sub" th:unless="${user == null}">密码留空不修改；停用或降级立即吊销会话</span>
+				</div>
+				<div class="ws-actions">
+					<a class="btn btn-sm" th:href="@{/admin/users}">返回列表</a>
 				</div>
 			</div>
-		</section>
-	</main>
 
-	<footer class="footer">AIDP 统一身份认证 · 管理台</footer>
+			<main class="ws-body is-scroll">
+				<div class="standalone-card">
+					<div th:replace="~{fragments/admin :: alerts}"></div>
+
+					<section class="panel">
+						<div class="panel-head">
+							<h2 class="panel-title" th:text="${user == null} ? '账号信息' : '基本信息与权限'">账号信息</h2>
+						</div>
+						<div class="panel-body">
+							<form th:action="@{${actionPath}}" method="post">
+								<div class="form-grid-2">
+									<div class="field" th:if="${user != null}">
+										<span class="field-label">用户名（不可修改）</span>
+										<div class="input-static" th:text="${user.username}">admin</div>
+									</div>
+									<div class="field" th:if="${user == null}">
+										<label class="field-label" for="username">用户名</label>
+										<input class="input" id="username" name="username" type="text" required
+											autocomplete="off" th:value="${username}" placeholder="例如 zhangsan" />
+									</div>
+									<div class="field">
+										<label class="field-label" for="password"
+											th:text="${user == null} ? '初始密码' : '重置密码（留空不修改）'">密码</label>
+										<div class="input-wrap">
+											<input class="input" id="password" name="password" type="password"
+												th:required="${user == null}" minlength="8" autocomplete="new-password" placeholder="至少 8 位" />
+											<button type="button" class="pwd-toggle" data-toggle-password="password"
+												aria-label="显示密码" aria-pressed="false">
+												<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5C6.5 5 2 9.2 1 12c1 2.8 5.5 7 11 7s10-4.2 11-7c-1-2.8-5.5-7-11-7zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>
+											</button>
+										</div>
+									</div>
+								</div>
+
+								<div class="form-grid-2">
+									<div class="field">
+										<label class="field-label" for="email">邮箱（录入即视为已验证）</label>
+										<input class="input" id="email" name="email" type="email"
+											th:value="${user != null ? user.email : email}" placeholder="name@example.com" />
+									</div>
+									<div class="field">
+										<label class="field-label" for="nickname">昵称</label>
+										<input class="input" id="nickname" name="nickname" type="text"
+											th:value="${user != null ? user.nickname : nickname}" placeholder="选填" />
+									</div>
+								</div>
+
+								<div class="form-grid-2">
+									<div class="field">
+										<span class="field-label">角色权限</span>
+										<div class="seg-radio" role="radiogroup" aria-label="角色">
+											<label><input type="radio" name="role" value="ROLE_USER"
+												th:checked="${(user != null and user.role == 'ROLE_USER') or (user == null and role != 'ROLE_ADMIN')}" /><span>普通用户</span></label>
+											<label><input type="radio" name="role" value="ROLE_ADMIN"
+												th:checked="${(user != null and user.role == 'ROLE_ADMIN') or role == 'ROLE_ADMIN'}" /><span>管理员</span></label>
+										</div>
+									</div>
+									<div class="field" th:if="${user != null}">
+										<span class="field-label">账号状态</span>
+										<div class="seg-radio" role="radiogroup" aria-label="账号状态">
+											<label><input type="radio" name="enabled" value="true" th:checked="${user.enabled}" /><span>已启用</span></label>
+											<label><input type="radio" name="enabled" value="false" th:checked="${!user.enabled}" /><span>已停用</span></label>
+										</div>
+									</div>
+								</div>
+
+								<div class="form-actions">
+									<a class="btn" th:href="@{/admin/users}">取消</a>
+									<button type="submit" class="btn btn-primary"
+										th:text="${user == null} ? '创建用户' : '保存'">创建用户</button>
+								</div>
+							</form>
+						</div>
+					</section>
+				</div>
+			</main>
+		</div>
+	</div>
+
+	<nav th:replace="~{fragments/admin :: tabbar('users')}"></nav>
 </body>
 
 </html>

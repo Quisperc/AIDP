@@ -4,81 +4,84 @@
 <head th:replace="~{fragments/admin :: head('已授权应用')}"></head>
 
 <body>
-	<header th:replace="~{fragments/admin :: topbar('profile')}"></header>
+	<div class="app-shell">
+		<aside th:replace="~{fragments/admin :: sidebar('authorizations')}"></aside>
 
-	<main class="main">
-		<div class="page-head">
-			<div>
-				<h1 class="page-title">已授权应用</h1>
-				<p class="page-desc">撤销后该应用无法再用已有令牌或刷新令牌访问你的账号。</p>
-			</div>
-			<a class="btn" th:href="@{/account}">返回账号</a>
-		</div>
+		<div class="workspace">
+			<header th:replace="~{fragments/admin :: mobilebar}"></header>
 
-		<div th:replace="~{fragments/admin :: alerts}"></div>
-
-		<div class="card">
-			<div th:if="${#lists.isEmpty(authorizations)}" class="empty">
-				还没有授权记录。登录某个已接入的应用并同意授权后，它会出现在这里。
-			</div>
-			<div class="table-wrap" th:unless="${#lists.isEmpty(authorizations)}">
-				<table class="table table-fixed table-responsive">
-					<colgroup>
-						<col class="col-authz-app" />
-						<col class="col-authz-id" />
-						<col class="col-authz-scopes" />
-						<col class="col-authz-count" />
-						<col class="col-authz-actions" />
-					</colgroup>
-					<thead>
-						<tr>
-							<th>应用</th>
-							<th>客户端 ID</th>
-							<th>已授予权限</th>
-							<th class="col-right">有效令牌记录</th>
-							<th class="col-right">操作</th>
-						</tr>
-					</thead>
-					<tbody>
-						<tr th:each="a : ${authorizations}">
-							<td class="cell-name cell-ellipsis" data-label="应用" th:text="${a.clientName}" th:attr="title=${a.clientName}">应用</td>
-							<td class="cell-mono cell-ellipsis" data-label="客户端 ID" th:text="${a.clientId}" th:attr="title=${a.clientId}">client-id</td>
-							<td class="cell-detail" data-label="已授予权限" th:text="${a.scopes} ?: '—'">openid, profile</td>
-							<td class="cell-mono col-right" data-label="有效令牌记录" th:text="${a.tokenCount}">0</td>
-							<td class="cell-actions col-right">
-								<div class="row-actions">
-									<form th:action="@{/account/authorizations/{id}/revoke(id=${a.clientId})}" method="post"
-										onsubmit="return confirm('确定撤销「' + this.dataset.name + '」的授权？');"
-										th:attr="data-name=${a.clientName}">
-										<button type="submit" class="btn btn-danger">撤销</button>
-									</form>
-								</div>
-							</td>
-						</tr>
-					</tbody>
-				</table>
-			</div>
-		</div>
-
-		<div class="settings-section" style="margin-top: var(--sp-8);">
-			<div class="settings-meta">
-				<h2 class="settings-title">撤销的作用范围</h2>
-				<p class="settings-desc">只影响你与目标应用之间的关联，不影响其他账号或其他已接入应用。</p>
-			</div>
-			<div class="card">
-				<div class="card-body">
-					<p class="field-hint" style="margin-top: 0">
-						认证中心会同时删除授权同意与已签发令牌（含 refresh token），下次登录该应用时需要重新同意。
-					</p>
-					<p class="field-hint">
-						认证中心不提供私有登出推送：全局退出只吊销服务端令牌与同意记录。若该应用内仍显示已登录，请在该应用内自行退出（RP-Initiated Logout）。
-					</p>
+			<div class="ws-head">
+				<div class="ws-title-group">
+					<h1 class="ws-title">已授权应用</h1>
+					<span class="ws-count" th:text="${#lists.size(authorizations)} + ' 个应用'">0 个应用</span>
+					<span class="ws-sub">撤销后该应用无法再用已有令牌或刷新令牌访问账号</span>
+				</div>
+				<div class="ws-actions">
+					<div class="popover-wrap">
+						<button type="button" class="btn btn-sm" data-popover-toggle="revokeInfoPopover" aria-expanded="false">撤销说明</button>
+						<div class="popover popover-right" id="revokeInfoPopover">
+							<div class="popover-title">撤销的作用范围</div>
+							<p class="popover-text">只影响你与目标应用之间的关联，认证中心会同时删除授权同意与已签发令牌（含 refresh token）。若子系统本地仍显示已登录，请在该应用内自行退出。</p>
+						</div>
+					</div>
+					<a class="btn btn-sm" th:href="@{/account}">返回账号</a>
 				</div>
 			</div>
-		</div>
-	</main>
 
-	<footer class="footer">AIDP 统一身份认证</footer>
+			<main class="ws-body">
+				<div th:replace="~{fragments/admin :: alerts}"></div>
+
+				<div class="panel panel-fill">
+					<div th:if="${#lists.isEmpty(authorizations)}" class="empty">
+						还没有授权记录。登录某个已接入的应用并同意授权后，它会出现在这里。
+					</div>
+
+					<div class="table-scroll" th:unless="${#lists.isEmpty(authorizations)}">
+						<table class="table table-fixed table-responsive">
+							<colgroup>
+								<col class="col-authz-app" />
+								<col class="col-authz-id" />
+								<col class="col-authz-scopes" />
+								<col class="col-authz-count" />
+								<col class="col-authz-actions" />
+							</colgroup>
+							<thead>
+								<tr>
+									<th>应用</th>
+									<th>客户端 ID</th>
+									<th>已授予权限</th>
+									<th class="col-right">令牌记录</th>
+									<th class="col-right">操作</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr th:each="a : ${authorizations}">
+									<td class="cell-name cell-ellipsis" data-label="应用" th:text="${a.clientName}" th:attr="title=${a.clientName}">应用</td>
+									<td class="cell-mono cell-ellipsis" data-label="客户端 ID" th:text="${a.clientId}" th:attr="title=${a.clientId}">client-id</td>
+									<td data-label="已授予权限">
+										<div class="badge-group" th:if="${!#strings.isEmpty(a.scopes)}">
+											<span class="scope-chip" th:each="s : ${#strings.arraySplit(a.scopes, ',')}" th:text="${#strings.trim(s)}">openid</span>
+										</div>
+										<span class="cell-mono" th:if="${#strings.isEmpty(a.scopes)}">—</span>
+									</td>
+									<td class="cell-mono col-right" data-label="令牌记录" th:text="${a.tokenCount}">0</td>
+									<td class="cell-actions col-right">
+										<div class="row-actions">
+											<button type="button" class="btn btn-sm btn-danger"
+												th:attr="data-confirm-action=@{/account/authorizations/{id}/revoke(id=${a.clientId})},data-confirm-title='撤销应用授权',data-confirm-message='确定撤销「' + ${a.clientName} + '」的授权？下次登录该应用时需要重新同意。',data-confirm-ok='确认撤销',data-confirm-tone='danger'">撤销</button>
+										</div>
+									</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</main>
+		</div>
+	</div>
+
+	<nav th:replace="~{fragments/admin :: tabbar('authorizations')}"></nav>
+	<div th:replace="~{fragments/admin :: confirmModal}"></div>
 </body>
 
 </html>

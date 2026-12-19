@@ -4,106 +4,211 @@
 <head th:replace="~{fragments/admin :: head('用户')}"></head>
 
 <body>
-	<header th:replace="~{fragments/admin :: topbar('users')}"></header>
+	<div class="app-shell">
+		<aside th:replace="~{fragments/admin :: sidebar('users')}"></aside>
 
-	<main class="main">
-		<div class="page-head">
-			<div>
-				<h1 class="page-title">用户</h1>
-				<p class="page-desc">
-					共 <span th:text="${pager.totalElements}">0</span> 个账号。
-					停用会立即吊销当前令牌与在线会话，但保留历史记录，可再次编辑恢复。
-				</p>
+		<div class="workspace">
+			<header th:replace="~{fragments/admin :: mobilebar}"></header>
+
+			<div class="ws-head">
+				<div class="ws-title-group">
+					<h1 class="ws-title">用户</h1>
+					<span class="ws-count" th:text="${pager.totalElements} + ' 人'">0 人</span>
+					<span class="ws-sub">停用会立即吊销令牌与在线会话，历史审计保留</span>
+				</div>
+				<div class="ws-actions">
+					<button type="button" class="btn btn-primary" data-user-modal="create">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+						<span>新增用户</span>
+					</button>
+				</div>
 			</div>
-			<a class="btn btn-primary" th:href="@{/admin/users/new}">新增用户</a>
+
+			<main class="ws-body">
+				<div th:replace="~{fragments/admin :: alerts}"></div>
+
+				<div class="panel panel-fill">
+					<div class="toolbar">
+						<form class="search-box" th:action="@{/admin/users}" method="get">
+							<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+							<input class="search-input" type="search" name="q" th:value="${q}"
+								placeholder="搜索用户名 / 昵称 / 邮箱（回车）" aria-label="关键词" />
+							<input type="hidden" name="role" th:if="${!#strings.isEmpty(role)}" th:value="${role}" />
+							<input type="hidden" name="enabled" th:if="${!#strings.isEmpty(enabled)}" th:value="${enabled}" />
+						</form>
+
+						<span class="toolbar-sep" aria-hidden="true"></span>
+
+						<div class="chip-scroll">
+							<div class="seg-filter" role="group" aria-label="按角色筛选">
+								<a th:classappend="${#strings.isEmpty(role)} ? 'is-active'"
+									th:href="@{/admin/users(q=${#strings.isEmpty(q) ? null : q}, enabled=${#strings.isEmpty(enabled) ? null : enabled})}">全部角色</a>
+								<a th:classappend="${role == 'ROLE_ADMIN'} ? 'is-active'"
+									th:href="@{/admin/users(q=${#strings.isEmpty(q) ? null : q}, role='ROLE_ADMIN', enabled=${#strings.isEmpty(enabled) ? null : enabled})}">管理员</a>
+								<a th:classappend="${role == 'ROLE_USER'} ? 'is-active'"
+									th:href="@{/admin/users(q=${#strings.isEmpty(q) ? null : q}, role='ROLE_USER', enabled=${#strings.isEmpty(enabled) ? null : enabled})}">普通用户</a>
+							</div>
+
+							<div class="seg-filter" role="group" aria-label="按状态筛选">
+								<a th:classappend="${#strings.isEmpty(enabled)} ? 'is-active'"
+									th:href="@{/admin/users(q=${#strings.isEmpty(q) ? null : q}, role=${#strings.isEmpty(role) ? null : role})}">全部状态</a>
+								<a th:classappend="${enabled == 'true'} ? 'is-active'"
+									th:href="@{/admin/users(q=${#strings.isEmpty(q) ? null : q}, role=${#strings.isEmpty(role) ? null : role}, enabled='true')}">已启用</a>
+								<a th:classappend="${enabled == 'false'} ? 'is-active'"
+									th:href="@{/admin/users(q=${#strings.isEmpty(q) ? null : q}, role=${#strings.isEmpty(role) ? null : role}, enabled='false')}">已停用</a>
+							</div>
+						</div>
+
+						<span class="toolbar-spacer"></span>
+						<a class="btn btn-sm" th:if="${!#strings.isEmpty(q) or !#strings.isEmpty(role) or !#strings.isEmpty(enabled)}"
+							th:href="@{/admin/users}">重置</a>
+					</div>
+
+					<div th:if="${#lists.isEmpty(users)}" class="empty">
+						<span th:if="${!#strings.isEmpty(q) or !#strings.isEmpty(role) or !#strings.isEmpty(enabled)}">没有匹配的用户。</span>
+						<span th:unless="${!#strings.isEmpty(q) or !#strings.isEmpty(role) or !#strings.isEmpty(enabled)}">还没有用户。点击右上角「新增用户」创建第一个账号。</span>
+					</div>
+
+					<div class="table-scroll" th:unless="${#lists.isEmpty(users)}">
+						<table class="table table-fixed table-responsive">
+							<colgroup>
+								<col class="col-user-id" />
+								<col class="col-user-name" />
+								<col class="col-user-email" />
+								<col class="col-user-role" />
+								<col class="col-user-status" />
+								<col class="col-user-actions" />
+							</colgroup>
+							<thead>
+								<tr>
+									<th>ID</th>
+									<th>用户名 / 昵称</th>
+									<th>邮箱</th>
+									<th>角色</th>
+									<th>状态</th>
+									<th class="col-right">操作</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr th:each="u : ${users}">
+									<td class="cell-mono" data-label="ID" th:text="${u.id}">1</td>
+									<td data-label="用户名">
+										<div class="user-cell">
+											<span class="user-cell-avatar" aria-hidden="true"
+												th:text="${#strings.substring(u.username, 0, 1)}">A</span>
+											<div class="user-cell-info">
+												<div class="cell-name cell-ellipsis" th:text="${u.username}" th:attr="title=${u.username}">admin</div>
+												<div class="cell-sub" th:if="${!#strings.isEmpty(u.nickname)}" th:text="${u.nickname}">管理员</div>
+											</div>
+										</div>
+									</td>
+									<td class="cell-mono cell-ellipsis" data-label="邮箱" th:text="${u.email} ?: '—'" th:attr="title=${u.email}">—</td>
+									<td data-label="角色">
+										<span class="badge"
+											th:classappend="${u.role == 'ROLE_ADMIN'} ? 'badge-admin' : 'badge-off'"
+											th:text="${u.role == 'ROLE_ADMIN'} ? '管理员' : '普通用户'">普通用户</span>
+									</td>
+									<td data-label="状态">
+										<span class="badge"
+											th:classappend="${u.enabled} ? 'badge-ok' : 'badge-off'"
+											th:text="${u.enabled} ? '已启用' : '已停用'">已启用</span>
+									</td>
+									<td class="cell-actions col-right">
+										<div class="row-actions">
+											<button type="button" class="btn btn-sm"
+												data-user-modal="edit"
+												th:attr="data-id=${u.id},data-username=${u.username},data-email=${u.email},data-nickname=${u.nickname},data-role=${u.role},data-enabled=${u.enabled}">编辑</button>
+											<button th:if="${u.enabled}" type="button" class="btn btn-sm btn-danger"
+												th:attr="data-confirm-action=@{/admin/users/{id}/delete(id=${u.id})},data-confirm-title='停用用户',data-confirm-message='停用「' + ${u.username} + '」？会立即吊销当前令牌与在线会话，后续可在编辑浮窗中重新启用。',data-confirm-ok='确认停用',data-confirm-tone='danger'">停用</button>
+										</div>
+									</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+
+					<div th:replace="~{fragments/admin :: pagerUrls(${pager}, ${prevUrl}, ${nextUrl})}"></div>
+				</div>
+			</main>
 		</div>
+	</div>
 
-		<div th:replace="~{fragments/admin :: alerts}"></div>
+	<nav th:replace="~{fragments/admin :: tabbar('users')}"></nav>
 
-		<div class="card">
-			<form class="card-toolbar filter-grid-users" th:action="@{/admin/users}" method="get">
-				<input class="input filter-input" type="text" name="q" th:value="${q}"
-					placeholder="搜索用户名 / 昵称 / 邮箱" aria-label="关键词" />
-				<select class="select filter-select" name="role" aria-label="角色">
-					<option value="">全部角色</option>
-					<option value="ROLE_ADMIN" th:selected="${role == 'ROLE_ADMIN'}">管理员</option>
-					<option value="ROLE_USER" th:selected="${role == 'ROLE_USER'}">普通用户</option>
-				</select>
-				<select class="select filter-select" name="enabled" aria-label="状态">
-					<option value="">全部状态</option>
-					<option value="true" th:selected="${enabled == 'true'}">已启用</option>
-					<option value="false" th:selected="${enabled == 'false'}">已停用</option>
-				</select>
-				<div class="filter-actions">
-					<button type="submit" class="btn btn-primary">筛选</button>
-					<a class="btn" th:if="${q != null or !#strings.isEmpty(role) or !#strings.isEmpty(enabled)}"
-						th:href="@{/admin/users}">重置</a>
+	<!-- 新增 / 编辑用户浮窗 -->
+	<div class="modal-backdrop" id="userModal" aria-hidden="true">
+		<div class="modal" role="dialog" aria-modal="true" aria-labelledby="userModalTitle">
+			<div class="modal-head">
+				<div>
+					<h2 class="modal-title" id="userModalTitle" data-modal-title>新增用户</h2>
+					<p class="modal-sub" data-modal-sub>用户名创建后不可修改。</p>
+				</div>
+				<button type="button" class="icon-btn" data-close-modal aria-label="关闭">
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+				</button>
+			</div>
+			<form class="modal-form" id="userModalForm" method="post" th:action="@{/admin/users}">
+				<div class="modal-body">
+					<div class="form-grid-2">
+						<div class="field" data-mode-create>
+							<label class="field-label" for="umUsername">用户名</label>
+							<input class="input" id="umUsername" name="username" type="text" required
+								autocomplete="off" placeholder="例如 zhangsan" />
+						</div>
+						<div class="field" data-mode-edit hidden>
+							<span class="field-label">用户名（不可修改）</span>
+							<div class="input-static" data-user-static-name>admin</div>
+						</div>
+						<div class="field">
+							<label class="field-label" for="umPassword" data-user-pwd-label>初始密码</label>
+							<div class="input-wrap">
+								<input class="input" id="umPassword" name="password" type="password"
+									minlength="8" required autocomplete="new-password" placeholder="至少 8 位" />
+								<button type="button" class="pwd-toggle" data-toggle-password="umPassword"
+									aria-label="显示密码" aria-pressed="false">
+									<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5C6.5 5 2 9.2 1 12c1 2.8 5.5 7 11 7s10-4.2 11-7c-1-2.8-5.5-7-11-7zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>
+								</button>
+							</div>
+						</div>
+					</div>
+
+					<div class="form-grid-2">
+						<div class="field">
+							<label class="field-label" for="umEmail">邮箱（录入即视为已验证）</label>
+							<input class="input" id="umEmail" name="email" type="email" placeholder="name@example.com" />
+						</div>
+						<div class="field">
+							<label class="field-label" for="umNickname">昵称</label>
+							<input class="input" id="umNickname" name="nickname" type="text" placeholder="选填，用于 profile" />
+						</div>
+					</div>
+
+					<div class="form-grid-2">
+						<div class="field">
+							<span class="field-label">角色权限</span>
+							<div class="seg-radio" role="radiogroup" aria-label="角色">
+								<label><input type="radio" name="role" value="ROLE_USER" checked /><span>普通用户</span></label>
+								<label><input type="radio" name="role" value="ROLE_ADMIN" /><span>管理员</span></label>
+							</div>
+						</div>
+						<div class="field" data-user-status-field hidden>
+							<span class="field-label">账号状态</span>
+							<div class="seg-radio" role="radiogroup" aria-label="账号状态">
+								<label><input type="radio" name="enabled" value="true" checked /><span>已启用</span></label>
+								<label><input type="radio" name="enabled" value="false" /><span>已停用</span></label>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="modal-foot">
+					<button type="button" class="btn" data-close-modal>取消</button>
+					<button type="submit" class="btn btn-primary" data-modal-submit>创建用户</button>
 				</div>
 			</form>
-
-			<div th:if="${#lists.isEmpty(users)}" class="empty">
-				<span th:if="${q != null or !#strings.isEmpty(role) or !#strings.isEmpty(enabled)}">没有匹配的用户。</span>
-				<span th:unless="${q != null or !#strings.isEmpty(role) or !#strings.isEmpty(enabled)}">还没有用户。点右上角「新增用户」创建第一个账号。</span>
-			</div>
-			<div class="table-wrap" th:unless="${#lists.isEmpty(users)}">
-				<table class="table table-fixed table-responsive">
-					<colgroup>
-						<col class="col-user-id" />
-						<col class="col-user-name" />
-						<col class="col-user-nick" />
-						<col class="col-user-email" />
-						<col class="col-user-role" />
-						<col class="col-user-status" />
-						<col class="col-user-actions" />
-					</colgroup>
-					<thead>
-						<tr>
-							<th>ID</th>
-							<th>用户名</th>
-							<th>昵称</th>
-							<th>邮箱</th>
-							<th>角色</th>
-							<th>状态</th>
-							<th class="col-right">操作</th>
-						</tr>
-					</thead>
-					<tbody>
-						<tr th:each="u : ${users}">
-							<td class="cell-mono" data-label="ID" th:text="${u.id}">1</td>
-							<td class="cell-name cell-ellipsis" data-label="用户名" th:text="${u.username}" th:attr="title=${u.username}">admin</td>
-							<td class="cell-ellipsis" data-label="昵称" th:text="${u.nickname} ?: '—'" th:attr="title=${u.nickname}">—</td>
-							<td class="cell-mono cell-ellipsis" data-label="邮箱" th:text="${u.email} ?: '—'" th:attr="title=${u.email}">—</td>
-							<td data-label="角色">
-								<span class="badge"
-									th:classappend="${u.role == 'ROLE_ADMIN'} ? 'badge-admin' : 'badge-off'"
-									th:text="${u.role == 'ROLE_ADMIN'} ? '管理员' : '普通用户'">普通用户</span>
-							</td>
-							<td data-label="状态">
-								<span class="badge"
-									th:classappend="${u.enabled} ? 'badge-ok' : 'badge-off'"
-									th:text="${u.enabled} ? '已启用' : '已停用'">已启用</span>
-							</td>
-							<td class="cell-actions col-right">
-								<div class="row-actions">
-									<a class="btn" th:href="@{/admin/users/{id}/edit(id=${u.id})}">编辑</a>
-									<form th:if="${u.enabled}"
-										th:action="@{/admin/users/{id}/delete(id=${u.id})}" method="post"
-										onsubmit="return confirm('停用「' + this.dataset.name + '」？会立即吊销当前令牌与在线会话，后续可在编辑页重新启用。')"
-										th:attr="data-name=${u.username}">
-										<button type="submit" class="btn btn-danger">停用</button>
-									</form>
-								</div>
-							</td>
-						</tr>
-					</tbody>
-				</table>
-			</div>
 		</div>
+	</div>
 
-		<nav th:replace="~{fragments/admin :: pagerUrls(${pager}, ${prevUrl}, ${nextUrl})}"></nav>
-	</main>
-
-	<footer class="footer">AIDP 统一身份认证 · 管理台</footer>
+	<div th:replace="~{fragments/admin :: confirmModal}"></div>
 </body>
 
 </html>

@@ -1,84 +1,185 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{fragments/admin :: head('审计')}"></head>
+<head th:replace="~{fragments/admin :: head('操作审计')}"></head>
 
 <body>
-	<header th:replace="~{fragments/admin :: topbar('audit')}"></header>
+	<div class="app-shell">
+		<aside th:replace="~{fragments/admin :: sidebar('audit')}"></aside>
 
-	<main class="main">
-		<div class="page-head">
-			<div>
-				<h1 class="page-title">操作审计</h1>
-				<p class="page-desc">
-					共 <span th:text="${pager.totalElements}">0</span> 条记录。
-					只追加不修改，时间按服务器时区显示。
-				</p>
-			</div>
-		</div>
+		<div class="workspace">
+			<header th:replace="~{fragments/admin :: mobilebar}"></header>
 
-		<div class="card">
-			<form class="card-toolbar filter-grid-audit" th:action="@{/admin/audit}" method="get">
-				<input class="input filter-input" type="text" name="actor" th:value="${actor}"
-					placeholder="筛选操作者" aria-label="操作者" />
-				<select class="select filter-select" name="action" aria-label="动作类型">
-					<option value="">全部动作</option>
-					<option th:each="opt : ${actionOptions}" th:value="${opt.code}"
-						th:text="${opt.label}" th:selected="${action == opt.code}">新建用户</option>
-				</select>
-				<input class="input filter-input" type="text" name="target" th:value="${target}"
-					placeholder="筛选操作对象" aria-label="操作对象" />
-				<div class="filter-actions">
-					<button type="submit" class="btn btn-primary">筛选</button>
-					<a class="btn" th:if="${actor != null or !#strings.isEmpty(action) or target != null}"
-						th:href="@{/admin/audit}">重置</a>
+			<div class="ws-head">
+				<div class="ws-title-group">
+					<h1 class="ws-title">操作审计</h1>
+					<span class="ws-count" th:text="${pager.totalElements} + ' 条'">0 条</span>
+					<span class="ws-sub">只追加不修改 · 点击任意行在右侧抽屉查看完整参数</span>
 				</div>
-			</form>
-
-			<div th:if="${#lists.isEmpty(logs)}" class="empty">
-				<span th:if="${actor != null or !#strings.isEmpty(action) or target != null}">没有匹配的审计记录。</span>
-				<span th:unless="${actor != null or !#strings.isEmpty(action) or target != null}">还没有审计记录。</span>
 			</div>
-			<div class="table-wrap" th:unless="${#lists.isEmpty(logs)}">
-				<table class="table table-fixed table-responsive">
-					<colgroup>
-						<col class="col-audit-time" />
-						<col class="col-audit-actor" />
-						<col class="col-audit-action" />
-						<col class="col-audit-target" />
-						<col class="col-audit-detail" />
-						<col class="col-audit-ip" />
-					</colgroup>
-					<thead>
-						<tr>
-							<th>时间</th>
-							<th>操作者</th>
-							<th>动作</th>
-							<th>对象</th>
-							<th>详情</th>
-							<th class="col-right">来源 IP</th>
-						</tr>
-					</thead>
-					<tbody>
-						<tr th:each="log : ${logs}">
-							<td class="cell-mono cell-narrow" data-label="时间" th:text="${log.time}">2026-11-04 00:00:00</td>
-							<td class="cell-name cell-ellipsis" data-label="操作者" th:text="${log.actor}" th:attr="title=${log.actor}">admin</td>
-							<td data-label="动作">
-								<span class="badge" th:classappend="${log.badgeClass()}" th:text="${log.actionLabel}">修改用户</span>
-							</td>
-							<td class="cell-mono cell-ellipsis" data-label="对象" th:text="${log.target} ?: '—'" th:attr="title=${log.target}">target</td>
-							<td class="cell-detail" data-label="详情" th:text="${log.detail} ?: '—'">detail</td>
-							<td class="cell-mono cell-narrow col-right" data-label="来源 IP" th:text="${log.ip} ?: '—'">127.0.0.1</td>
-						</tr>
-					</tbody>
-				</table>
+
+			<main class="ws-body">
+				<div class="panel panel-fill">
+					<div class="toolbar">
+						<form class="search-box is-compact" th:action="@{/admin/audit}" method="get">
+							<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+							<input class="search-input" type="search" name="actor" th:value="${actor}"
+								placeholder="操作者（回车）" aria-label="操作者" />
+							<input type="hidden" name="action" th:if="${!#strings.isEmpty(action)}" th:value="${action}" />
+							<input type="hidden" name="target" th:if="${!#strings.isEmpty(target)}" th:value="${target}" />
+						</form>
+
+						<form class="search-box is-compact" th:action="@{/admin/audit}" method="get">
+							<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+							<input class="search-input" type="search" name="target" th:value="${target}"
+								placeholder="操作对象（回车）" aria-label="操作对象" />
+							<input type="hidden" name="actor" th:if="${!#strings.isEmpty(actor)}" th:value="${actor}" />
+							<input type="hidden" name="action" th:if="${!#strings.isEmpty(action)}" th:value="${action}" />
+						</form>
+
+						<span class="toolbar-sep" aria-hidden="true"></span>
+
+						<div class="chip-scroll">
+							<a class="chip" th:classappend="${#strings.isEmpty(action)} ? 'is-active'"
+								th:href="@{/admin/audit(actor=${#strings.isEmpty(actor) ? null : actor}, target=${#strings.isEmpty(target) ? null : target})}">全部</a>
+							<a class="chip" th:classappend="${action == 'LOGIN_BLOCKED'} ? 'is-active'"
+								th:href="@{/admin/audit(actor=${#strings.isEmpty(actor) ? null : actor}, action='LOGIN_BLOCKED', target=${#strings.isEmpty(target) ? null : target})}">登录限流</a>
+							<a class="chip" th:classappend="${action == 'USER_DISABLE'} ? 'is-active'"
+								th:href="@{/admin/audit(actor=${#strings.isEmpty(actor) ? null : actor}, action='USER_DISABLE', target=${#strings.isEmpty(target) ? null : target})}">停用用户</a>
+							<a class="chip" th:classappend="${action == 'SIGNING_KEY_ROTATE'} ? 'is-active'"
+								th:href="@{/admin/audit(actor=${#strings.isEmpty(actor) ? null : actor}, action='SIGNING_KEY_ROTATE', target=${#strings.isEmpty(target) ? null : target})}">轮换密钥</a>
+						</div>
+
+						<div class="popover-wrap">
+							<button type="button" class="chip" data-popover-toggle="actionPopover" aria-expanded="false"
+								th:classappend="${!#strings.isEmpty(action) and action != 'LOGIN_BLOCKED' and action != 'USER_DISABLE' and action != 'SIGNING_KEY_ROTATE'} ? 'is-active'">
+								<span>更多动作</span>
+								<span class="chip-caret" aria-hidden="true">▾</span>
+							</button>
+							<div class="popover" id="actionPopover" role="menu">
+								<div class="popover-title">选择动作类型</div>
+								<div class="popover-grid">
+									<a class="popover-option" th:classappend="${#strings.isEmpty(action)} ? 'is-active'"
+										th:href="@{/admin/audit(actor=${#strings.isEmpty(actor) ? null : actor}, target=${#strings.isEmpty(target) ? null : target})}">全部动作</a>
+									<a class="popover-option" th:each="opt : ${actionOptions}"
+										th:classappend="${action == opt.code} ? 'is-active'"
+										th:href="@{/admin/audit(actor=${#strings.isEmpty(actor) ? null : actor}, action=${opt.code}, target=${#strings.isEmpty(target) ? null : target})}"
+										th:text="${opt.label}">新建用户</a>
+								</div>
+							</div>
+						</div>
+
+						<span class="toolbar-spacer"></span>
+						<a class="btn btn-sm" th:if="${!#strings.isEmpty(actor) or !#strings.isEmpty(action) or !#strings.isEmpty(target)}"
+							th:href="@{/admin/audit}">重置</a>
+					</div>
+
+					<div th:if="${#lists.isEmpty(logs)}" class="empty">
+						<span th:if="${!#strings.isEmpty(actor) or !#strings.isEmpty(action) or !#strings.isEmpty(target)}">没有匹配的审计记录。</span>
+						<span th:unless="${!#strings.isEmpty(actor) or !#strings.isEmpty(action) or !#strings.isEmpty(target)}">还没有审计记录。</span>
+					</div>
+
+					<div class="table-scroll" th:unless="${#lists.isEmpty(logs)}">
+						<table class="table table-fixed table-responsive">
+							<colgroup>
+								<col class="col-audit-time" />
+								<col class="col-audit-actor" />
+								<col class="col-audit-action" />
+								<col class="col-audit-target" />
+								<col class="col-audit-detail" />
+								<col class="col-audit-ip" />
+							</colgroup>
+							<thead>
+								<tr>
+									<th>时间</th>
+									<th>操作者</th>
+									<th>动作</th>
+									<th>对象</th>
+									<th>详情（点击查看完整）</th>
+									<th class="col-right">来源 IP</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr th:each="log : ${logs}" class="is-clickable" tabindex="0" role="button"
+									data-audit-row
+									th:attr="data-time=${log.time},data-actor=${log.actor},data-action=${log.action},data-label-text=${log.actionLabel},data-badge-class=${log.badgeClass()},data-target=${log.target},data-detail=${log.detail},data-ip=${log.ip}">
+									<td class="cell-mono cell-ellipsis" data-label="时间" th:text="${log.time}">2026-11-04 00:00:00</td>
+									<td class="cell-name cell-ellipsis" data-label="操作者" th:text="${log.actor}" th:attr="title=${log.actor}">admin</td>
+									<td data-label="动作">
+										<span class="badge" th:classappend="${log.badgeClass()}" th:text="${log.actionLabel}">新建用户</span>
+									</td>
+									<td class="cell-mono cell-ellipsis" data-label="对象" th:text="${log.target} ?: '—'" th:attr="title=${log.target}">—</td>
+									<td class="cell-mono cell-ellipsis" data-label="详情" th:text="${log.detail} ?: '—'" th:attr="title=${log.detail}">—</td>
+									<td class="cell-mono col-right" data-label="来源 IP" th:text="${log.ip} ?: '—'">—</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+
+					<div th:replace="~{fragments/admin :: pagerUrls(${pager}, ${prevUrl}, ${nextUrl})}"></div>
+				</div>
+			</main>
+		</div>
+	</div>
+
+	<nav th:replace="~{fragments/admin :: tabbar('audit')}"></nav>
+
+	<!-- 右侧审计详情抽屉 -->
+	<div class="drawer-backdrop" id="auditDrawer" aria-hidden="true">
+		<div class="drawer" role="dialog" aria-modal="true" aria-labelledby="auditDrawerTitle">
+			<div class="modal-head">
+				<div>
+					<h2 class="modal-title" id="auditDrawerTitle">审计详情</h2>
+					<p class="modal-sub" data-audit-time>—</p>
+				</div>
+				<button type="button" class="icon-btn" data-close-drawer aria-label="关闭">
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+				</button>
+			</div>
+			<div class="modal-body">
+				<div style="margin-bottom:14px;">
+					<span class="badge badge-off" data-audit-badge>—</span>
+				</div>
+
+				<div class="detail-kv">
+					<div class="detail-row">
+						<span class="detail-k">操作者</span>
+						<span class="detail-v cell-name" data-audit-actor>—</span>
+					</div>
+					<div class="detail-row">
+						<span class="detail-k">动作码</span>
+						<span class="detail-v cell-mono" data-audit-code>—</span>
+					</div>
+					<div class="detail-row">
+						<span class="detail-k">操作对象</span>
+						<span class="copy-row">
+							<span class="detail-v cell-mono" data-audit-target>—</span>
+							<button type="button" class="btn-chip" data-audit-copy-target data-copy="">复制</button>
+						</span>
+					</div>
+					<div class="detail-row">
+						<span class="detail-k">来源 IP</span>
+						<span class="copy-row">
+							<span class="detail-v cell-mono" data-audit-ip>—</span>
+							<button type="button" class="btn-chip" data-audit-copy-ip data-copy="">复制</button>
+						</span>
+					</div>
+				</div>
+
+				<div class="detail-section-label">结构化参数</div>
+				<div class="detail-kv detail-kv-wide" data-audit-kv hidden></div>
+
+				<div class="detail-section-label" style="display:flex;align-items:center;justify-content:space-between;">
+					<span>原始详情</span>
+					<button type="button" class="btn-chip" data-audit-copy-detail data-copy="">复制</button>
+				</div>
+				<div class="input-static" style="height:auto;min-height:48px;padding:10px 12px;word-break:break-all;white-space:pre-wrap;" data-audit-raw>—</div>
+			</div>
+			<div class="modal-foot">
+				<button type="button" class="btn" data-close-drawer>关闭</button>
 			</div>
 		</div>
-
-		<nav th:replace="~{fragments/admin :: pagerUrls(${pager}, ${prevUrl}, ${nextUrl})}"></nav>
-	</main>
-
-	<footer class="footer">AIDP 统一身份认证 · 管理台</footer>
+	</div>
 </body>
 
 </html>

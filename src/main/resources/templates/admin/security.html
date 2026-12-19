@@ -1,90 +1,132 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{fragments/admin :: head('安全')}"></head>
+<head th:replace="~{fragments/admin :: head('签名密钥')}"></head>
 
 <body>
-	<header th:replace="~{fragments/admin :: topbar('security')}"></header>
+	<div class="app-shell">
+		<aside th:replace="~{fragments/admin :: sidebar('security')}"></aside>
 
-	<main class="main main-settings">
-		<div class="page-head">
-			<div>
-				<h1 class="page-title">安全与签名密钥</h1>
-				<p class="page-desc">
-					支持双密钥平滑轮换：新密钥立即签发 JWT，旧公钥在宽限期内保留于 <code>/oauth2/jwks</code> 供下游继续验签。
-				</p>
-			</div>
-		</div>
+		<div class="workspace">
+			<header th:replace="~{fragments/admin :: mobilebar}"></header>
 
-		<div th:replace="~{fragments/admin :: alerts}"></div>
-
-		<div class="card">
-			<div class="card-head">
-				<h2 class="card-title">当前生效密钥</h2>
-				<span class="badge badge-off">仅展示公开元数据</span>
-			</div>
-			<div class="table-wrap">
-				<table class="table table-fixed table-responsive">
-					<colgroup>
-						<col class="col-key-id" />
-						<col class="col-key-status" />
-						<col class="col-key-time" />
-						<col class="col-key-time" />
-					</colgroup>
-					<thead>
-						<tr>
-							<th>Key ID (kid)</th>
-							<th>状态</th>
-							<th>激活时间</th>
-							<th>过期时间</th>
-						</tr>
-					</thead>
-					<tbody>
-						<tr th:each="k : ${keys}">
-							<td class="cell-mono" data-label="Key ID">
-								<span class="copy-row">
-									<span th:text="${k.keyId}">kid</span>
-									<button type="button" class="btn-chip" th:attr="data-copy=${k.keyId}">复制</button>
-								</span>
-							</td>
-							<td data-label="状态">
-								<span class="badge"
-									th:classappend="${k.status == 'ACTIVE'} ? 'badge-ok' : 'badge-warn'"
-									th:text="${k.status == 'ACTIVE'} ? '签发中 (ACTIVE)' : '仅验签 (VERIFY_ONLY)'">ACTIVE</span>
-							</td>
-							<td class="cell-mono cell-narrow" data-label="激活时间" th:text="${k.activatedAt}">—</td>
-							<td class="cell-mono cell-narrow" data-label="过期时间" th:text="${k.expiresAt}">—</td>
-						</tr>
-					</tbody>
-				</table>
-			</div>
-		</div>
-
-		<section class="settings-section" style="margin-top: var(--sp-8); padding-top: var(--sp-8); border-top: 1px solid var(--line);">
-			<div class="settings-meta">
-				<h2 class="settings-title">轮换签名密钥</h2>
-				<p class="settings-desc">建议每 90 天轮换一次。宽限期应大于所有客户端的最大 Access Token 有效期（默认 24 小时），过期后的 <code>VERIFY_ONLY</code> 记录由每日凌晨任务自动清理。</p>
-			</div>
-			<div class="card">
-				<div class="card-body">
-					<form class="form" th:action="@{/admin/security/rotate-key}" method="post"
-						onsubmit="return confirm('确认生成新的 RSA-2048 签名密钥？原密钥将转为 VERIFY_ONLY 并在宽限期后移除。')">
-						<div class="field">
-							<label class="field-label" for="graceHours">旧公钥保留宽限期（小时）</label>
-							<input class="input" id="graceHours" name="graceHours" type="number"
-								min="1" max="720" value="24" required />
-							<p class="field-hint">范围 1–720 小时（最长 30 天）。操作将写入操作审计。</p>
-						</div>
-						<div class="form-actions">
-							<button type="submit" class="btn btn-primary">立即轮换密钥</button>
-						</div>
-					</form>
+			<div class="ws-head">
+				<div class="ws-title-group">
+					<h1 class="ws-title">签名密钥</h1>
+					<span class="ws-sub">双密钥平滑轮换，仅展示公开元数据</span>
+				</div>
+				<div class="ws-actions">
+					<button type="button" class="btn btn-primary" data-open-modal="rotateModal">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+						<span>轮换密钥</span>
+					</button>
 				</div>
 			</div>
-		</section>
-	</main>
 
-	<footer class="footer">AIDP 统一身份认证 · 管理台</footer>
+			<main class="ws-body">
+				<div th:replace="~{fragments/admin :: alerts}"></div>
+
+				<div class="kpi-grid">
+					<div class="kpi-card">
+						<span class="kpi-label">当前签发中 (ACTIVE)</span>
+						<span class="kpi-value" th:text="${#lists.size(keys.?[status == 'ACTIVE'])}">1</span>
+						<span class="kpi-hint">立即签发新 JWT</span>
+					</div>
+					<div class="kpi-card">
+						<span class="kpi-label">宽限期仅验签</span>
+						<span class="kpi-value" th:text="${#lists.size(keys.?[status != 'ACTIVE'])}">0</span>
+						<span class="kpi-hint">保留于 /oauth2/jwks</span>
+					</div>
+					<div class="kpi-card">
+						<span class="kpi-label">建议轮换周期</span>
+						<span class="kpi-value">90 天</span>
+						<span class="kpi-hint">过期记录凌晨自动清理</span>
+					</div>
+				</div>
+
+				<div class="panel panel-fill">
+					<div class="panel-head">
+						<h2 class="panel-title">当前生效密钥</h2>
+						<span class="badge badge-off">仅展示公开元数据</span>
+					</div>
+					<div class="table-scroll">
+						<table class="table table-fixed table-responsive">
+							<colgroup>
+								<col class="col-key-id" />
+								<col class="col-key-status" />
+								<col class="col-key-time" />
+								<col class="col-key-time" />
+							</colgroup>
+							<thead>
+								<tr>
+									<th>Key ID (kid)</th>
+									<th>状态</th>
+									<th>激活时间</th>
+									<th>过期时间</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr th:each="k : ${keys}">
+									<td data-label="Key ID">
+										<span class="copy-row">
+											<span class="cell-mono" th:text="${k.keyId}">kid</span>
+											<button type="button" class="btn-chip" th:attr="data-copy=${k.keyId}">复制</button>
+										</span>
+									</td>
+									<td data-label="状态">
+										<span class="badge"
+											th:classappend="${k.status == 'ACTIVE'} ? 'badge-ok' : 'badge-warn'"
+											th:text="${k.status == 'ACTIVE'} ? '签发中 (ACTIVE)' : '仅验签 (VERIFY_ONLY)'">ACTIVE</span>
+									</td>
+									<td class="cell-mono" data-label="激活时间" th:text="${k.activatedAt}">—</td>
+									<td class="cell-mono" data-label="过期时间" th:text="${k.expiresAt}">—</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</main>
+		</div>
+	</div>
+
+	<nav th:replace="~{fragments/admin :: tabbar('security')}"></nav>
+
+	<!-- 轮换签名密钥浮窗 -->
+	<div class="modal-backdrop" id="rotateModal" aria-hidden="true">
+		<div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="rotateModalTitle">
+			<div class="modal-head">
+				<div>
+					<h2 class="modal-title" id="rotateModalTitle">轮换签名密钥</h2>
+					<p class="modal-sub">生成新的 RSA-2048 密钥并写入操作审计。</p>
+				</div>
+				<button type="button" class="icon-btn" data-close-modal aria-label="关闭">
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+				</button>
+			</div>
+			<form class="modal-form" th:action="@{/admin/security/rotate-key}" method="post">
+				<div class="modal-body">
+					<div class="warn-callout">
+						原密钥将立即转为 <code>VERIFY_ONLY</code>，宽限期应大于所有客户端的最大 Access Token 有效期。
+					</div>
+					<div class="field">
+						<label class="field-label" for="graceHours">旧公钥保留宽限期（小时，1–720）</label>
+						<input class="input" id="graceHours" name="graceHours" type="number"
+							min="1" max="720" value="24" required />
+						<div class="preset-row">
+							<button type="button" class="btn-chip" data-set-value="#graceHours" data-value="12">12小时</button>
+							<button type="button" class="btn-chip" data-set-value="#graceHours" data-value="24">24小时</button>
+							<button type="button" class="btn-chip" data-set-value="#graceHours" data-value="72">3天</button>
+							<button type="button" class="btn-chip" data-set-value="#graceHours" data-value="168">7天</button>
+						</div>
+					</div>
+				</div>
+				<div class="modal-foot">
+					<button type="button" class="btn" data-close-modal>取消</button>
+					<button type="submit" class="btn btn-primary">确认轮换</button>
+				</div>
+			</form>
+		</div>
+	</div>
 </body>
 
 </html>

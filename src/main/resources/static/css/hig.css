@@ -29,6 +29,7 @@ body {
     radial-gradient(520px circle at 50% 94%, var(--backdrop-glow-c), transparent 64%);
   background-attachment: fixed;
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   -webkit-font-smoothing: antialiased;
@@ -55,7 +56,7 @@ a:hover {
   flex: 1;
   display: grid;
   place-items: center;
-  padding: max(var(--sp-10), env(safe-area-inset-top)) max(var(--sp-6), env(safe-area-inset-right)) var(--sp-10) max(var(--sp-6), env(safe-area-inset-left));
+  padding: max(var(--sp-6), env(safe-area-inset-top)) max(var(--sp-6), env(safe-area-inset-right)) var(--sp-6) max(var(--sp-6), env(safe-area-inset-left));
 }
 
 /* ---------------- M3 表达型卡片 ---------------- */
@@ -96,7 +97,7 @@ a:hover {
   display: inline-flex;
   align-items: center;
   gap: var(--sp-2);
-  margin-bottom: var(--sp-6);
+  margin-bottom: var(--sp-5);
   padding: 5px var(--sp-3) 5px 5px;
   border-radius: var(--radius-pill);
   background: var(--md-surface-container);
@@ -158,7 +159,7 @@ h2 {
 }
 
 .auth-sub {
-  margin-bottom: var(--sp-6);
+  margin-bottom: var(--sp-5);
 }
 
 /* ---------------- M3 Outlined 表单输入框 ---------------- */

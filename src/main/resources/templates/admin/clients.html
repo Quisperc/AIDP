@@ -4,83 +4,210 @@
 <head th:replace="~{fragments/admin :: head('客户端')}"></head>
 
 <body>
-	<header th:replace="~{fragments/admin :: topbar('clients')}"></header>
+	<div class="app-shell">
+		<aside th:replace="~{fragments/admin :: sidebar('clients')}"></aside>
 
-	<main class="main">
-		<div class="page-head">
-			<div>
-				<h1 class="page-title">客户端</h1>
-				<p class="page-desc">
-					共 <span th:text="${pager.totalElements}">0</span> 个接入应用。
-					删除会连同该客户端的授权与同意记录一起清理。
-				</p>
+		<div class="workspace">
+			<header th:replace="~{fragments/admin :: mobilebar}"></header>
+
+			<div class="ws-head">
+				<div class="ws-title-group">
+					<h1 class="ws-title">客户端</h1>
+					<span class="ws-count" th:text="${pager.totalElements} + ' 个应用'">0 个应用</span>
+					<span class="ws-sub">删除会连同该客户端的授权与同意记录一起清理</span>
+				</div>
+				<div class="ws-actions">
+					<button type="button" class="btn btn-primary" data-client-modal="create">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+						<span>注册客户端</span>
+					</button>
+				</div>
 			</div>
-			<a class="btn btn-primary" th:href="@{/admin/clients/new}">注册客户端</a>
+
+			<main class="ws-body">
+				<div th:replace="~{fragments/admin :: alerts}"></div>
+
+				<div class="panel panel-fill">
+					<div th:if="${#lists.isEmpty(clients)}" class="empty">
+						还没有客户端。点击右上角「注册客户端」，获取 client_id 与密钥。
+					</div>
+
+					<div class="table-scroll" th:unless="${#lists.isEmpty(clients)}">
+						<table class="table table-fixed table-responsive">
+							<colgroup>
+								<col class="col-client-id" />
+								<col class="col-client-name" />
+								<col class="col-client-uri" />
+								<col class="col-client-policy" />
+								<col class="col-client-actions" />
+							</colgroup>
+							<thead>
+								<tr>
+									<th>Client ID</th>
+									<th>名称</th>
+									<th>Redirect URI</th>
+									<th>安全策略</th>
+									<th class="col-right">操作</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr th:each="c : ${clients}">
+									<td data-label="Client ID">
+										<span class="copy-row">
+											<span class="cell-mono cell-ellipsis" th:text="${c.clientId}" th:attr="title=${c.clientId}">client-id</span>
+											<button type="button" class="btn-chip" th:attr="data-copy=${c.clientId}">复制</button>
+										</span>
+									</td>
+									<td class="cell-name cell-ellipsis" data-label="名称"
+										th:text="${#strings.isEmpty(c.clientName) ? '—' : c.clientName}"
+										th:attr="title=${c.clientName}">名称</td>
+									<td class="cell-mono cell-ellipsis" data-label="Redirect URI"
+										th:text="${#strings.isEmpty(c.redirectUri) ? '—（仅 M2M）' : c.redirectUri}"
+										th:attr="title=${c.redirectUri}">uri</td>
+									<td data-label="安全策略">
+										<div class="badge-group">
+											<span class="badge"
+												th:classappend="${c.requirePkce} ? 'badge-ok' : 'badge-warn'"
+												th:text="${c.requirePkce} ? 'PKCE' : '无 PKCE'">PKCE</span>
+											<span class="badge badge-off" th:if="${!c.requireConsent}">免同意</span>
+											<span class="badge badge-admin" th:if="${c.enableClientCredentials}">M2M</span>
+										</div>
+									</td>
+									<td class="cell-actions col-right">
+										<div class="row-actions">
+											<button type="button" class="btn btn-sm"
+												data-client-modal="edit"
+												th:attr="data-client-id=${c.clientId},data-client-name=${c.clientName},data-redirect-uri=${c.redirectUri},data-post-logout-uri=${c.postLogoutRedirectUri},data-pkce=${c.requirePkce},data-consent=${c.requireConsent},data-ttl=${c.accessTokenTtlMinutes},data-m2m=${c.enableClientCredentials}">编辑</button>
+											<button type="button" class="btn btn-sm btn-danger"
+												th:attr="data-confirm-action=@{/admin/clients/{id}/delete(id=${c.clientId})},data-confirm-title='删除客户端',data-confirm-message='删除「' + ${c.clientId} + '」？该客户端的授权与同意记录会一并清除，且不可恢复。',data-confirm-ok='确认删除',data-confirm-tone='danger'">删除</button>
+										</div>
+									</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+
+					<div th:replace="~{fragments/admin :: pager(${pager}, '/admin/clients')}"></div>
+				</div>
+			</main>
 		</div>
+	</div>
 
-		<div th:replace="~{fragments/admin :: alerts}"></div>
+	<nav th:replace="~{fragments/admin :: tabbar('clients')}"></nav>
 
-		<div class="card">
-			<div th:if="${#lists.isEmpty(clients)}" class="empty">
-				还没有客户端。子系统接入前需要先在这里注册，拿到 client_id / secret。
+	<!-- 注册 / 编辑客户端分标签浮窗 -->
+	<div class="modal-backdrop" id="clientModal" aria-hidden="true" data-tabs>
+		<div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="clientModalTitle">
+			<div class="modal-head">
+				<div>
+					<h2 class="modal-title" id="clientModalTitle" data-modal-title>注册客户端</h2>
+					<p class="modal-sub" data-modal-sub>纯 M2M 服务可留空 Redirect URI。</p>
+				</div>
+				<button type="button" class="icon-btn" data-close-modal aria-label="关闭">
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+				</button>
 			</div>
-			<div class="table-wrap" th:unless="${#lists.isEmpty(clients)}">
-				<table class="table table-fixed table-responsive">
-					<colgroup>
-						<col class="col-client-id" />
-						<col class="col-client-name" />
-						<col class="col-client-uri" />
-						<col class="col-client-pkce" />
-						<col class="col-client-caps" />
-						<col class="col-client-actions" />
-					</colgroup>
-					<thead>
-						<tr>
-							<th>Client ID</th>
-							<th>名称</th>
-							<th>Redirect URI</th>
-							<th>PKCE</th>
-							<th>能力</th>
-							<th class="col-right">操作</th>
-						</tr>
-					</thead>
-					<tbody>
-						<tr th:each="c : ${clients}">
-							<td class="cell-mono cell-ellipsis" data-label="Client ID" th:text="${c.clientId}" th:attr="title=${c.clientId}">client-id</td>
-							<td class="cell-name cell-ellipsis" data-label="名称" th:text="${#strings.isEmpty(c.clientName) ? '—' : c.clientName}" th:attr="title=${c.clientName}">名称</td>
-							<td class="cell-detail cell-uri" data-label="Redirect URI" th:text="${#strings.isEmpty(c.redirectUri) ? '—' : c.redirectUri}">uri</td>
-							<td data-label="PKCE">
-								<span class="badge"
-									th:classappend="${c.requirePkce} ? 'badge-ok' : 'badge-warn'"
-									th:text="${c.requirePkce} ? '已强制' : '未强制'">已强制</span>
-							</td>
-							<td data-label="能力">
-								<div class="badge-group" th:if="${!c.requireConsent or c.enableClientCredentials}">
-									<span class="badge badge-off" th:if="${!c.requireConsent}">免同意</span>
-									<span class="badge badge-admin" th:if="${c.enableClientCredentials}">M2M</span>
-								</div>
-								<span class="cell-mono" th:if="${c.requireConsent and !c.enableClientCredentials}">—</span>
-							</td>
-							<td class="cell-actions col-right">
-								<div class="row-actions">
-									<a class="btn" th:href="@{/admin/clients/{id}/edit(id=${c.clientId})}">编辑</a>
-									<form th:action="@{/admin/clients/{id}/delete(id=${c.clientId})}" method="post"
-										onsubmit="return confirm('删除「' + this.dataset.name + '」？该客户端的授权与同意记录会一并清除，且不可恢复。')"
-										th:attr="data-name=${c.clientId}">
-										<button type="submit" class="btn btn-danger">删除</button>
-									</form>
-								</div>
-							</td>
-						</tr>
-					</tbody>
-				</table>
+
+			<div class="modal-tabs" role="tablist">
+				<button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-tab-target="basic">基础与回调</button>
+				<button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab-target="policy">安全与令牌策略</button>
 			</div>
+
+			<form class="modal-form" id="clientModalForm" method="post" th:action="@{/admin/clients}">
+				<div class="modal-body">
+					<div data-tab-panel="basic">
+						<div class="form-grid-2">
+							<div class="field" data-mode-create>
+								<label class="field-label" for="cmClientId">Client ID</label>
+								<input class="input" id="cmClientId" name="clientId" type="text" required
+									autocomplete="off" placeholder="例如 report-portal" />
+							</div>
+							<div class="field" data-mode-edit hidden>
+								<span class="field-label">Client ID（不可修改）</span>
+								<div class="input-static" data-client-static-id>client-id</div>
+							</div>
+							<div class="field">
+								<label class="field-label" for="cmClientName">显示名称</label>
+								<input class="input" id="cmClientName" name="clientName" type="text"
+									placeholder="展示在授权同意页的名称" />
+							</div>
+						</div>
+
+						<div class="field">
+							<label class="field-label" for="cmSecret" data-client-secret-label>Client Secret</label>
+							<div class="input-wrap">
+								<input class="input" id="cmSecret" name="clientSecret" type="password" required
+									autocomplete="new-password" placeholder="建议用随机长串，通过环境变量注入" />
+								<button type="button" class="pwd-toggle" data-toggle-password="cmSecret"
+									aria-label="显示密钥" aria-pressed="false">
+									<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5C6.5 5 2 9.2 1 12c1 2.8 5.5 7 11 7s10-4.2 11-7c-1-2.8-5.5-7-11-7zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>
+								</button>
+							</div>
+						</div>
+
+						<div class="field">
+							<label class="field-label" for="cmRedirectUri">Redirect URI（多个用英文逗号分隔）</label>
+							<textarea class="textarea" id="cmRedirectUri" name="redirectUri" rows="2"
+								placeholder="https://app.example.com/login/oauth2/code/oidc-client"></textarea>
+						</div>
+
+						<div class="field">
+							<label class="field-label" for="cmPostLogout">Post Logout Redirect URI</label>
+							<input class="input" id="cmPostLogout" name="postLogoutRedirectUri" type="text"
+								placeholder="https://app.example.com/login" />
+						</div>
+					</div>
+
+					<div data-tab-panel="policy" hidden>
+						<div class="form-grid-2">
+							<div class="field">
+								<span class="field-label">要求 PKCE</span>
+								<div class="seg-radio" role="radiogroup" aria-label="要求 PKCE">
+									<label><input type="radio" name="requirePkce" value="true" checked /><span>是（推荐）</span></label>
+									<label><input type="radio" name="requirePkce" value="false" /><span>否（兼容）</span></label>
+								</div>
+							</div>
+							<div class="field">
+								<span class="field-label">要求授权同意页</span>
+								<div class="seg-radio" role="radiogroup" aria-label="要求授权同意页">
+									<label><input type="radio" name="requireConsent" value="true" checked /><span>是（默认）</span></label>
+									<label><input type="radio" name="requireConsent" value="false" /><span>免同意</span></label>
+								</div>
+							</div>
+						</div>
+
+						<div class="form-grid-2">
+							<div class="field">
+								<span class="field-label">启用 M2M (client_credentials)</span>
+								<div class="seg-radio" role="radiogroup" aria-label="启用 M2M">
+									<label><input type="radio" name="enableClientCredentials" value="false" checked /><span>关闭</span></label>
+									<label><input type="radio" name="enableClientCredentials" value="true" /><span>启用</span></label>
+								</div>
+							</div>
+							<div class="field">
+								<label class="field-label" for="cmTtl">Access Token 有效期（分钟）</label>
+								<input class="input" id="cmTtl" name="accessTokenTtlMinutes" type="number"
+									min="1" max="43200" placeholder="留空使用全局默认" />
+								<div class="preset-row">
+									<button type="button" class="btn-chip" data-set-value="#cmTtl" data-value="15">15分</button>
+									<button type="button" class="btn-chip" data-set-value="#cmTtl" data-value="30">30分</button>
+									<button type="button" class="btn-chip" data-set-value="#cmTtl" data-value="60">1小时</button>
+									<button type="button" class="btn-chip" data-set-value="#cmTtl" data-value="1440">24小时</button>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<div class="modal-foot">
+					<button type="button" class="btn" data-close-modal>取消</button>
+					<button type="submit" class="btn btn-primary" data-modal-submit>立即注册</button>
+				</div>
+			</form>
 		</div>
+	</div>
 
-		<nav th:replace="~{fragments/admin :: pager(${pager}, '/admin/clients')}"></nav>
-	</main>
-
-	<footer class="footer">AIDP 统一身份认证 · 管理台</footer>
+	<div th:replace="~{fragments/admin :: confirmModal}"></div>
 </body>
 
 </html>
