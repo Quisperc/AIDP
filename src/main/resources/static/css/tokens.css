@@ -1,24 +1,24 @@
 /* ==========================================================================
-   AIDP · 设计变量（tokens）
+   AIDP · Material You (Material Design 3) 设计变量
    --------------------------------------------------------------------------
-   认证页（hig.css）与管理台（admin.css）共用这一份，改色板只改这里。
-   颜色、字阶、间距、圆角、动效时长都在此定义，含深色、高对比、降动效三个适配。
+   认证页（hig.css）与管理台（admin.css）共用这一份色板与度量系统。
+   零外部字体 / CDN 依赖，内网离线可用；含浅色、深色、高对比、降动效适配。
 
-   这一版解决的具体问题：
-   1. 文案全英文（Welcome Back / Sign In / Authorize）与中文管理后台割裂 —— 已统一中文；
-   2. 图标是 52px 纯蓝方块，是页面上最重的色块，抢走了主按钮的焦点 —— 改描边淡底；
-   3. 语义色直接当正文色（绿字 / 红字对比度 <3:1）—— 改为「浅底 + 深字」；
-   4. 备案号用 30% 透明度灰（约 2:1，等于不可读）—— 抬到次级正文色；
-   5. 卡片/输入框/按钮三套圆角与高度并存 —— 收敛为 12 / 42 / 44 一套。
+   核心特征：
+   - 基于品牌靛蓝 Seed (#3452C4) 生成 M3 Primary / Secondary / Tertiary 色阶；
+   - 使用 5 层 Tonal Surface Container（色调表面）建立层级，替代生硬重阴影；
+   - 全胶囊（pill）按钮、导航指示器与状态徽标 + 柔和的大圆角卡片（20–28px）；
+   - 保留原有语义别名（--brand / --bg-* / --label-*），兼容所有模板组件。
    ========================================================================== */
 
 :root {
-  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'SF Pro Text',
-    'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei UI', 'Microsoft YaHei',
-    'Hiragino Sans GB', 'Noto Sans SC', Roboto, sans-serif;
+  /* 字体 */
+  --font-sans: 'HarmonyOS Sans SC', 'PingFang SC', 'SF Pro Text', 'Segoe UI Variable',
+    'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans SC', Roboto, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', 'Cascadia Mono', Consolas,
     'Liberation Mono', monospace;
 
+  /* M3 字阶 */
   --fs-caption2: 11px;
   --fs-caption1: 12px;
   --fs-footnote: 13px;
@@ -26,13 +26,14 @@
   --fs-callout: 15px;
   --fs-body: 15px;
   --fs-title3: 18px;
-  --fs-title2: 21px;
-  --fs-title1: 26px;
+  --fs-title2: 22px;
+  --fs-title1: 28px;
 
   --fw-regular: 400;
   --fw-medium: 500;
   --fw-semibold: 600;
 
+  /* 间距 */
   --sp-1: 4px;
   --sp-2: 8px;
   --sp-3: 12px;
@@ -42,99 +43,159 @@
   --sp-8: 32px;
   --sp-10: 40px;
 
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 10px;
-  --radius-xl: 14px;
-  --radius-2xl: 18px;
+  /* M3 圆角（Shape Scale） */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 28px;
   --radius-pill: 999px;
 
-  --dur-fast: 0.13s;
-  --dur-base: 0.2s;
-  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* M3 动效（Emphasized Decelerate） */
+  --dur-fast: 0.14s;
+  --dur-base: 0.24s;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
 
-  /* 浅色 */
-  --bg-grouped: #f4f5f8;
-  --bg-primary: #ffffff;
-  --bg-secondary: #fafbfd;
-  --bg-elevated: #ffffff;
+  /* ---- M3 Light Color Scheme ---- */
+  --md-primary: #3452c4;
+  --md-on-primary: #ffffff;
+  --md-primary-hover: #2a44aa;
+  --md-primary-container: #dce3ff;
+  --md-on-primary-container: #001552;
 
-  --fill-secondary: #f2f4f8;
-  --fill-tertiary: #f7f8fb;
+  --md-secondary: #565d73;
+  --md-on-secondary: #ffffff;
+  --md-secondary-container: #dce2f9;
+  --md-on-secondary-container: #141b2c;
 
-  --line: #e4e7ee;
-  --line-strong: #cfd5e1;
+  --md-tertiary: #735471;
+  --md-on-tertiary: #ffffff;
+  --md-tertiary-container: #fed7f9;
+  --md-on-tertiary-container: #2b122b;
 
-  --label: #12151c;
-  --label-secondary: #5a6273;
-  --label-tertiary: #6c7486;
-  --label-quaternary: #c3c9d6;
-  --label-on-accent: #ffffff;
+  /* 5 层色调表面 */
+  --md-surface: #f7f8ff;
+  --md-surface-container-lowest: #ffffff;
+  --md-surface-container-low: #f1f3fc;
+  --md-surface-container: #eaedf7;
+  --md-surface-container-high: #e4e7f2;
+  --md-surface-container-highest: #dce0ec;
 
-  --separator: #e4e7ee;
+  --md-on-surface: #181b24;
+  --md-on-surface-variant: #444754;
+  --md-outline: #747785;
+  --md-outline-variant: #c9ccda;
 
-  --brand: #2b49c8;
-  --brand-press: #1f3699;
-  --brand-soft: rgba(43, 73, 200, 0.08);
-  --brand-soft-strong: rgba(43, 73, 200, 0.16);
+  /* 语义容器色（AA+ 对比度） */
+  --ok-ink: #005232;
+  --ok-bg: #ccf2dc;
+  --ok-dot: #128753;
 
-  --ok-ink: #0e6b46;
-  --ok-bg: #e8f6ef;
-  --ok-dot: #1f9d68;
+  --warn-ink: #6a4200;
+  --warn-bg: #ffdfa0;
+  --warn-dot: #ad6d00;
 
-  --warn-ink: #8a5300;
-  --warn-bg: #fcf3e3;
-  --warn-dot: #c98500;
+  --danger-ink: #93000a;
+  --danger-bg: #ffdad6;
+  --danger-dot: #ba1a1a;
 
-  --danger-ink: #a62b21;
-  --danger-bg: #fbebe9;
-  --danger-dot: #d2453a;
+  /* M3 Elevation（极柔和的环境阴影 + 色调分层） */
+  --elevation-1: 0 1px 2px rgba(24, 27, 36, 0.04), 0 4px 12px -4px rgba(52, 82, 196, 0.08);
+  --elevation-2: 0 2px 6px rgba(24, 27, 36, 0.04), 0 18px 42px -18px rgba(52, 82, 196, 0.16);
+  --focus-ring: 0 0 0 4px rgba(52, 82, 196, 0.18);
 
-  --shadow-md: 0 1px 2px rgba(18, 21, 28, 0.04), 0 8px 24px -12px rgba(18, 21, 28, 0.14);
-  --focus-ring: 0 0 0 3px rgba(43, 73, 200, 0.22);
+  /* Expressive 柔和光斑背景（纯 CSS 渐变） */
+  --backdrop-glow-a: rgba(52, 82, 196, 0.11);
+  --backdrop-glow-b: rgba(115, 84, 113, 0.10);
+  --backdrop-glow-c: rgba(18, 135, 83, 0.06);
+
+  /* 顶栏毛玻璃 */
+  --topbar-bg: rgba(247, 248, 255, 0.82);
+
+  /* 兼容别名 */
+  --bg-grouped: var(--md-surface);
+  --bg-primary: var(--md-surface-container-lowest);
+  --bg-secondary: var(--md-surface-container-low);
+  --bg-elevated: var(--md-surface-container-lowest);
+  --fill-secondary: var(--md-surface-container-high);
+  --fill-tertiary: var(--md-surface-container-low);
+  --line: rgba(201, 204, 218, 0.65);
+  --line-strong: var(--md-outline-variant);
+  --separator: var(--line);
+  --label: var(--md-on-surface);
+  --label-secondary: var(--md-on-surface-variant);
+  --label-tertiary: #626675;
+  --label-quaternary: #b4b8c7;
+  --label-on-accent: var(--md-on-primary);
+  --brand: var(--md-primary);
+  --brand-press: var(--md-primary-hover);
+  --brand-soft: var(--md-primary-container);
+  --brand-soft-strong: rgba(52, 82, 196, 0.22);
+  --shadow-md: var(--elevation-1);
 
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg-grouped: #0b0d12;
-    --bg-primary: #14171e;
-    --bg-secondary: #1a1e26;
-    --bg-elevated: #191d25;
+    --md-primary: #b6c4ff;
+    --md-on-primary: #00237b;
+    --md-primary-hover: #cbd5ff;
+    --md-primary-container: #1538aa;
+    --md-on-primary-container: #dce3ff;
 
-    --fill-secondary: #1d222b;
-    --fill-tertiary: #191d25;
+    --md-secondary: #bec5dd;
+    --md-on-secondary: #283043;
+    --md-secondary-container: #3e4559;
+    --md-on-secondary-container: #dce2f9;
 
-    --line: #262c36;
-    --line-strong: #39414e;
+    --md-tertiary: #e0b9dc;
+    --md-on-tertiary: #422741;
+    --md-tertiary-container: #5a3d58;
+    --md-on-tertiary-container: #fed7f9;
 
-    --label: #e9edf5;
-    --label-secondary: #a6aebd;
-    --label-tertiary: #8a92a2;
-    --label-quaternary: #3a414d;
+    --md-surface: #10131a;
+    --md-surface-container-lowest: #0b0d13;
+    --md-surface-container-low: #171a23;
+    --md-surface-container: #1c202a;
+    --md-surface-container-high: #262a35;
+    --md-surface-container-highest: #313542;
 
-    --separator: #262c36;
+    --md-on-surface: #e4e6f0;
+    --md-on-surface-variant: #c4c6d5;
+    --md-outline: #8e909f;
+    --md-outline-variant: #424552;
 
-    --brand: #4d63e8;
-    --brand-press: #5b72f0;
-    --brand-soft: rgba(120, 140, 255, 0.16);
-    --brand-soft-strong: rgba(120, 140, 255, 0.26);
+    --ok-ink: #82dba9;
+    --ok-bg: rgba(18, 135, 83, 0.24);
+    --ok-dot: #4fd18d;
 
-    --ok-ink: #6fd6a2;
-    --ok-bg: rgba(35, 162, 109, 0.16);
-    --ok-dot: #2fbf80;
+    --warn-ink: #f8c66e;
+    --warn-bg: rgba(173, 109, 0, 0.24);
+    --warn-dot: #eab148;
 
-    --warn-ink: #f0b860;
-    --warn-bg: rgba(201, 133, 0, 0.16);
-    --warn-dot: #e0a03a;
+    --danger-ink: #ffb4ab;
+    --danger-bg: rgba(186, 26, 26, 0.26);
+    --danger-dot: #f26c62;
 
-    --danger-ink: #ff9287;
-    --danger-bg: rgba(210, 69, 58, 0.16);
-    --danger-dot: #e0584c;
+    --elevation-1: 0 1px 2px rgba(0, 0, 0, 0.45), 0 6px 18px -6px rgba(0, 0, 0, 0.55);
+    --elevation-2: 0 4px 10px rgba(0, 0, 0, 0.5), 0 22px 48px -18px rgba(0, 0, 0, 0.72);
+    --focus-ring: 0 0 0 4px rgba(182, 196, 255, 0.25);
 
-    --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -12px rgba(0, 0, 0, 0.6);
-    --focus-ring: 0 0 0 3px rgba(120, 140, 255, 0.32);
+    --backdrop-glow-a: rgba(102, 128, 255, 0.14);
+    --backdrop-glow-b: rgba(196, 136, 192, 0.11);
+    --backdrop-glow-c: rgba(79, 209, 141, 0.06);
+
+    --topbar-bg: rgba(16, 19, 26, 0.8);
+
+    --bg-primary: var(--md-surface-container-low);
+    --bg-secondary: var(--md-surface-container);
+    --bg-elevated: var(--md-surface-container-low);
+    --line: rgba(66, 69, 82, 0.72);
+    --label-tertiary: #9aa0b3;
+    --label-quaternary: #4a4e5e;
+    --brand-soft-strong: rgba(182, 196, 255, 0.30);
 
     color-scheme: dark;
   }
@@ -144,7 +205,8 @@
   :root {
     --label-secondary: var(--label);
     --label-tertiary: var(--label-secondary);
-    --line: var(--line-strong);
+    --line: var(--md-outline);
+    --line-strong: var(--md-outline);
     --focus-ring: 0 0 0 3px var(--brand);
   }
 }

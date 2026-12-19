@@ -1,11 +1,11 @@
 /* ==========================================================================
-   AIDP 认证页样式（登录 / 同意 / 错误 / 已登录）
+   AIDP 认证页样式 · Material You (Material Design 3 Expressive)
    --------------------------------------------------------------------------
-   设计变量在 tokens.css，这里只写组件。
+   覆盖：登录 / 授权确认 / 欢迎 / 错误 / 已登录
+   设计变量全部来自 tokens.css，无任何外部资源依赖。
    ========================================================================== */
 @import url("tokens.css");
 
-/* ---------------- 基础 ---------------- */
 *,
 *::before,
 *::after {
@@ -21,10 +21,14 @@ body {
   font-family: var(--font-sans);
   font-size: var(--fs-body);
   line-height: 1.55;
-  color: var(--label);
-  background: var(--bg-grouped);
+  color: var(--md-on-surface);
+  background-color: var(--md-surface);
+  background-image:
+    radial-gradient(640px circle at 12% 14%, var(--backdrop-glow-a), transparent 62%),
+    radial-gradient(560px circle at 88% 18%, var(--backdrop-glow-b), transparent 60%),
+    radial-gradient(520px circle at 50% 94%, var(--backdrop-glow-c), transparent 64%);
+  background-attachment: fixed;
   min-height: 100vh;
-  /* page-main 占满剩余空间，页脚自然落底；不要给 page-main 设 min-height:100vh */
   display: flex;
   flex-direction: column;
   -webkit-font-smoothing: antialiased;
@@ -32,17 +36,17 @@ body {
 }
 
 a {
-  color: var(--brand);
+  color: var(--md-primary);
   text-decoration: none;
   transition: color var(--dur-fast) var(--ease-out);
 }
 
 a:hover {
-  color: var(--brand-press);
+  color: var(--md-primary-hover);
 }
 
 :focus-visible {
-  outline: 2px solid var(--brand);
+  outline: 2px solid var(--md-primary);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }
@@ -54,18 +58,18 @@ a:hover {
   padding: var(--sp-10) var(--sp-6);
 }
 
-/* ---------------- 卡片 ---------------- */
+/* ---------------- M3 表达型卡片 ---------------- */
 .login-container,
 .consent-container,
 .error-container,
 .success-container,
 .welcome-container {
   width: 100%;
-  max-width: 440px;
+  max-width: 448px;
 }
 
 .welcome-container {
-  max-width: 480px;
+  max-width: 500px;
 }
 
 .auth-card,
@@ -74,31 +78,31 @@ a:hover {
 .error-card,
 .success-card {
   width: 100%;
-  /* 卡片自己限宽：.page-main 是 grid + place-items:center，
-     子项 width:100% 会撑满整行（width:100% 优先于 align 的 fit-content）。 */
-  max-width: 440px;
+  max-width: 448px;
   margin-inline: auto;
   background: var(--bg-elevated);
   border: 1px solid var(--line);
   border-radius: var(--radius-2xl);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--elevation-2);
   padding: var(--sp-8);
 }
 
-/* 欢迎页信息多一些，给到 480 */
 .welcome-container.auth-card {
-  max-width: 480px;
+  max-width: 500px;
 }
 
-/* ---------------- 品牌标识 ----------------
-   认证页必须让用户一眼确认「我在给谁输密码」，这是防钓鱼的第一道视觉线索。 */
+/* ---------------- 品牌锚点（防钓鱼视觉线索） ---------------- */
 .auth-brand {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: var(--sp-2);
   margin-bottom: var(--sp-6);
+  padding: 5px var(--sp-3) 5px 5px;
+  border-radius: var(--radius-pill);
+  background: var(--md-surface-container);
   font-size: var(--fs-caption1);
-  color: var(--label-tertiary);
+  font-weight: var(--fw-medium);
+  color: var(--md-on-surface-variant);
 }
 
 .brand-mark {
@@ -106,9 +110,9 @@ a:hover {
   place-items: center;
   width: 26px;
   height: 26px;
-  border-radius: var(--radius-md);
-  background: var(--brand);
-  color: #ffffff;
+  border-radius: var(--radius-pill);
+  background: var(--md-primary);
+  color: var(--md-on-primary);
   font-size: var(--fs-caption1);
   font-weight: var(--fw-semibold);
   line-height: 1;
@@ -116,16 +120,16 @@ a:hover {
 }
 
 .brand-name {
-  font-size: var(--fs-subhead);
+  font-size: var(--fs-footnote);
   font-weight: var(--fw-semibold);
-  color: var(--label);
+  color: var(--md-on-surface);
   letter-spacing: 0.01em;
 }
 
 .brand-divider {
   width: 1px;
   height: 10px;
-  background: var(--line-strong);
+  background: var(--md-outline-variant);
 }
 
 /* ---------------- 标题 ---------------- */
@@ -133,8 +137,9 @@ h1,
 .auth-title {
   font-size: var(--fs-title1);
   font-weight: var(--fw-semibold);
-  letter-spacing: -0.01em;
-  line-height: 1.25;
+  letter-spacing: -0.02em;
+  line-height: 1.24;
+  color: var(--md-on-surface);
 }
 
 h2 {
@@ -148,40 +153,42 @@ h2 {
 .message {
   margin-top: var(--sp-2);
   font-size: var(--fs-subhead);
-  color: var(--label-secondary);
-  line-height: 1.65;
+  color: var(--md-on-surface-variant);
+  line-height: 1.6;
 }
 
 .auth-sub {
   margin-bottom: var(--sp-6);
 }
 
-/* ---------------- 表单 ---------------- */
+/* ---------------- M3 Outlined 表单输入框 ---------------- */
 .form-group {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-2);
+  gap: 6px;
   margin-bottom: var(--sp-4);
 }
 
 .form-group label {
   font-size: var(--fs-footnote);
   font-weight: var(--fw-medium);
-  color: var(--label);
+  color: var(--md-on-surface-variant);
+  padding-left: 4px;
 }
 
 .form-group input {
   width: 100%;
-  min-height: 42px;
-  padding: var(--sp-2) var(--sp-3);
+  min-height: 48px;
+  padding: var(--sp-2) var(--sp-4);
   font-family: inherit;
-  font-size: var(--fs-subhead);
-  color: var(--label);
-  background: var(--bg-primary);
-  border: 1px solid var(--line-strong);
+  font-size: var(--fs-callout);
+  color: var(--md-on-surface);
+  background: var(--md-surface-container-lowest);
+  border: 1.5px solid var(--md-outline-variant);
   border-radius: var(--radius-md);
   transition: border-color var(--dur-fast) var(--ease-out),
-    box-shadow var(--dur-fast) var(--ease-out);
+    box-shadow var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
 }
 
 .form-group input::placeholder {
@@ -189,18 +196,19 @@ h2 {
 }
 
 .form-group input:hover {
-  border-color: var(--label-quaternary);
+  border-color: var(--md-outline);
 }
 
 .form-group input:focus {
   outline: none;
-  border-color: var(--brand);
+  border-color: var(--md-primary);
   box-shadow: var(--focus-ring);
 }
 
-/* ---------------- 按钮 ---------------- */
+/* ---------------- M3 全胶囊按钮 ---------------- */
 .btn-primary,
 .btn-secondary,
+.btn-tonal,
 .btn-login,
 .btn-back,
 .btn-logout,
@@ -211,18 +219,34 @@ h2 {
   align-items: center;
   justify-content: center;
   gap: var(--sp-2);
-  min-height: 44px;
-  padding: 0 var(--sp-5);
+  min-height: 46px;
+  padding: 0 var(--sp-6);
   font-family: inherit;
-  font-size: var(--fs-callout);
+  font-size: var(--fs-subhead);
   font-weight: var(--fw-medium);
+  letter-spacing: 0.01em;
   line-height: 1;
   border: 1px solid transparent;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-pill);
   cursor: pointer;
   text-decoration: none;
-  transition: background var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+  transition: background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.btn-primary:active,
+.btn-secondary:active,
+.btn-tonal:active,
+.btn-login:active,
+.btn-back:active,
+.btn-logout:active,
+.btn-cancel:active,
+.btn-submit:active,
+.btn:active {
+  transform: scale(0.985);
 }
 
 .btn-block,
@@ -234,79 +258,97 @@ form > .btn-submit {
 .btn-primary,
 .btn-login,
 .btn-submit {
-  background: var(--brand);
-  color: var(--label-on-accent);
+  background: var(--md-primary);
+  color: var(--md-on-primary);
+  box-shadow: 0 2px 8px -2px rgba(52, 82, 196, 0.35);
 }
 
 .btn-primary:hover,
 .btn-login:hover,
 .btn-submit:hover {
-  background: var(--brand-press);
-  color: var(--label-on-accent);
+  background: var(--md-primary-hover);
+  color: var(--md-on-primary);
+  box-shadow: 0 4px 14px -4px rgba(52, 82, 196, 0.42);
+}
+
+.btn-tonal {
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
+}
+
+.btn-tonal:hover {
+  background: var(--md-surface-container-highest);
+  color: var(--md-on-surface);
 }
 
 .btn-secondary,
 .btn-back,
 .btn-cancel {
-  background: var(--bg-primary);
-  color: var(--label);
-  border-color: var(--line-strong);
+  background: transparent;
+  color: var(--md-primary);
+  border-color: var(--md-outline-variant);
 }
 
 .btn-secondary:hover,
 .btn-back:hover,
 .btn-cancel:hover {
-  background: var(--fill-secondary);
-  color: var(--label);
+  background: var(--md-surface-container);
+  color: var(--md-primary);
+  border-color: var(--md-outline);
 }
 
 .btn-logout {
-  background: var(--bg-primary);
+  background: transparent;
   color: var(--danger-ink);
-  border-color: var(--line-strong);
+  border-color: var(--md-outline-variant);
 }
 
 .btn-logout:hover {
   background: var(--danger-bg);
-  border-color: var(--danger-bg);
+  border-color: transparent;
+  color: var(--danger-ink);
 }
 
-.btn-group {
-  display: flex;
-  gap: var(--sp-3);
-  margin-top: var(--sp-6);
-}
-
-.btn-group > * {
-  flex: 1;
-}
-
+.btn-group,
 .actions {
   display: flex;
   gap: var(--sp-3);
   margin-top: var(--sp-6);
 }
 
+.btn-group > *,
 .actions > * {
   flex: 1;
 }
 
-/* ---------------- 提示 ---------------- */
+.btn-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin-top: var(--sp-5);
+}
+
+.btn-stack > * {
+  width: 100%;
+}
+
+/* ---------------- M3 色调提示条 ---------------- */
 .alert {
   display: flex;
   align-items: flex-start;
-  gap: var(--sp-2);
+  gap: var(--sp-3);
   padding: var(--sp-3) var(--sp-4);
   margin-bottom: var(--sp-4);
-  border: 1px solid transparent;
+  border: none;
   border-radius: var(--radius-lg);
   font-size: var(--fs-footnote);
-  line-height: 1.6;
+  font-weight: var(--fw-medium);
+  line-height: 1.55;
 }
 
 .alert svg {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
   margin-top: 1px;
   fill: currentColor;
@@ -314,83 +356,85 @@ form > .btn-submit {
 
 .alert-error {
   background: var(--danger-bg);
-  border-color: rgba(210, 69, 58, 0.24);
   color: var(--danger-ink);
 }
 
 .alert-success {
   background: var(--ok-bg);
-  border-color: rgba(31, 157, 104, 0.24);
   color: var(--ok-ink);
 }
 
 .alert-info,
 .alert:not(.alert-error):not(.alert-success):not(.alert-warning) {
-  background: var(--brand-soft);
-  border-color: var(--brand-soft-strong);
-  color: var(--label);
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
 }
 
 .alert-warning {
   background: var(--warn-bg);
-  border-color: rgba(201, 133, 0, 0.24);
   color: var(--warn-ink);
 }
 
-/* ---------------- 状态徽标 ---------------- */
+/* ---------------- 状态徽标 / Chip ---------------- */
 .status-badge,
 .server-badge {
   display: inline-flex;
   align-items: center;
-  gap: var(--sp-2);
-  height: 22px;
-  padding: 0 var(--sp-2);
-  border-radius: var(--radius-sm);
+  gap: 6px;
+  height: 28px;
+  padding: 0 var(--sp-3);
+  border-radius: var(--radius-pill);
   font-family: var(--font-mono);
   font-size: var(--fs-caption1);
-  background: var(--fill-secondary);
-  color: var(--label-secondary);
+  font-weight: var(--fw-medium);
+  background: var(--md-surface-container);
+  color: var(--md-on-surface-variant);
 }
 
 .status-badge {
   margin-top: var(--sp-3);
 }
 
+.server-badge {
+  margin-top: var(--sp-4);
+}
+
 .server-badge svg {
-  width: 12px;
-  height: 12px;
+  width: 13px;
+  height: 13px;
   fill: currentColor;
 }
 
-/* ---------------- 身份行 / 列表 ---------------- */
+/* ---------------- 身份行 / 信息列表（Tonal Grouped List） ---------------- */
 .identity-row,
 .info-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-4);
-  min-height: 44px;
-  padding: var(--sp-2) var(--sp-3);
+  min-height: 48px;
+  padding: var(--sp-2) var(--sp-4);
   border-bottom: 1px solid var(--line);
 }
 
 .identity-row {
   margin-bottom: var(--sp-5);
-  background: var(--bg-secondary);
-  border: 1px solid var(--line);
+  background: var(--md-surface-container);
+  border: none;
   border-radius: var(--radius-lg);
 }
 
 .identity-label,
 .info-label {
   font-size: var(--fs-caption1);
+  font-weight: var(--fw-medium);
   color: var(--label-tertiary);
 }
 
 .identity-value,
 .info-value {
   font-size: var(--fs-subhead);
-  color: var(--label);
+  color: var(--md-on-surface);
   text-align: right;
   word-break: break-all;
 }
@@ -401,7 +445,8 @@ form > .btn-submit {
 }
 
 .info-list {
-  border: 1px solid var(--line);
+  background: var(--md-surface-container);
+  border: none;
   border-radius: var(--radius-lg);
   overflow: hidden;
   margin-top: var(--sp-4);
@@ -411,57 +456,53 @@ form > .btn-submit {
   border-bottom: none;
 }
 
-/* ---------------- 授权范围 ---------------- */
+/* ---------------- 授权范围（M3 Expressive Segmented List） ---------------- */
 .section-label {
   font-size: var(--fs-caption1);
-  font-weight: var(--fw-medium);
-  color: var(--label-tertiary);
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0.03em;
+  color: var(--md-on-surface-variant);
   margin-bottom: var(--sp-2);
+  padding-left: 4px;
 }
 
 .scope-list {
   list-style: none;
-  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   border-radius: var(--radius-lg);
   overflow: hidden;
-  background: var(--bg-primary);
 }
 
 .scope-item {
-  border-bottom: 1px solid var(--line);
-  transition: background var(--dur-fast) var(--ease-out);
-}
-
-.scope-item:last-child {
-  border-bottom: none;
+  background: var(--md-surface-container);
+  transition: background-color var(--dur-fast) var(--ease-out);
 }
 
 .scope-item:hover {
-  background: var(--bg-secondary);
+  background: var(--md-surface-container-high);
 }
 
-/* 整行是一个 label：padding 落在 row 上，点击行内任意位置（包括空白）都能切换 */
 .scope-row {
   display: flex;
   align-items: flex-start;
   gap: var(--sp-3);
-  padding: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
   width: 100%;
-  box-sizing: border-box;
   cursor: pointer;
 }
 
-/* 键盘聚焦到复选框时给整行一个焦点指示，避免只有 16px 的小方块有反馈 */
 .scope-row:focus-within {
-  background: var(--bg-secondary);
-  box-shadow: inset 2px 0 0 var(--brand);
+  background: var(--md-surface-container-high);
+  box-shadow: inset 3px 0 0 var(--md-primary);
 }
 
 .scope-item input[type='checkbox'] {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   margin-top: 2px;
-  accent-color: var(--brand);
+  accent-color: var(--md-primary);
   flex-shrink: 0;
   cursor: pointer;
 }
@@ -475,11 +516,10 @@ form > .btn-submit {
 
 .scope-name {
   font-size: var(--fs-subhead);
-  color: var(--label);
+  font-weight: var(--fw-medium);
+  color: var(--md-on-surface);
 }
 
-/* scope 原值用等宽小字附在下方：需要逐字符核对时能看到真值，
-   但第一眼读到的是人话。 */
 .scope-code {
   font-family: var(--font-mono);
   font-size: var(--fs-caption1);
@@ -487,7 +527,7 @@ form > .btn-submit {
 }
 
 .scope-hint {
-  margin-top: var(--sp-2);
+  margin-top: var(--sp-3);
   font-size: var(--fs-caption1);
   color: var(--label-tertiary);
   line-height: 1.6;
@@ -498,68 +538,65 @@ form > .btn-submit {
 .feature-list {
   list-style: none;
   margin-top: var(--sp-6);
-  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
 }
 
 .feature {
   display: flex;
   align-items: flex-start;
   gap: var(--sp-3);
-  padding: var(--sp-3) 0;
-  border-bottom: 1px solid var(--line);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--radius-lg);
+  background: var(--md-surface-container);
   font-size: var(--fs-footnote);
-  color: var(--label-secondary);
-  line-height: 1.65;
-}
-
-.feature:last-child {
-  border-bottom: none;
+  color: var(--md-on-surface-variant);
+  line-height: 1.55;
 }
 
 .feature-icon {
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  width: 22px;
-  height: 22px;
-  margin-top: 1px;
-  border-radius: var(--radius-sm);
-  background: var(--brand-soft);
-  color: var(--brand);
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-pill);
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
 }
 
 .feature-icon svg {
-  width: 13px;
-  height: 13px;
+  width: 16px;
+  height: 16px;
   fill: currentColor;
 }
 
 .feature-text {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
 }
 
 .feature-title {
-  font-size: var(--fs-footnote);
-  font-weight: var(--fw-medium);
-  color: var(--label);
+  font-size: var(--fs-subhead);
+  font-weight: var(--fw-semibold);
+  color: var(--md-on-surface);
 }
 
-/* ---------------- 图标容器 ----------------
-   内联 svg 不限尺寸会按 300×150 撑爆卡片（历史 bug），这里统一收口。 */
+/* ---------------- 图标容器 ---------------- */
 .login-icon,
 .consent-icon,
 .error-icon,
 .success-icon {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 52px;
+  height: 52px;
   margin-bottom: var(--sp-4);
-  border-radius: var(--radius-xl);
-  background: var(--brand-soft);
-  color: var(--brand);
+  border-radius: var(--radius-lg);
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
 }
 
 .error-icon {
@@ -576,13 +613,13 @@ form > .btn-submit {
 .consent-icon svg,
 .error-icon svg,
 .success-icon svg {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   fill: currentColor;
 }
 
 .auth-foot {
-  margin-top: var(--sp-4);
+  margin-top: var(--sp-5);
   padding-top: var(--sp-4);
   border-top: 1px solid var(--line);
   font-size: var(--fs-caption1);
@@ -606,18 +643,17 @@ form > .btn-submit {
   justify-content: center;
 }
 
-/* 备案号是必须展示的合规信息：用次级正文色（5.9:1），不是三级灰 */
 .footer-item,
 .footer-link {
   display: inline-flex;
   align-items: center;
   gap: var(--sp-1);
   font-size: var(--fs-caption1);
-  color: var(--label-secondary);
+  color: var(--md-on-surface-variant);
 }
 
 .footer-link:hover {
-  color: var(--brand);
+  color: var(--md-primary);
 }
 
 .footer-icon {
@@ -629,7 +665,7 @@ form > .btn-submit {
 .footer-sep {
   width: 1px;
   height: 10px;
-  background: var(--line-strong);
+  background: var(--md-outline-variant);
 }
 
 /* ---------------- 小屏 ---------------- */
@@ -645,6 +681,7 @@ form > .btn-submit {
   .error-card,
   .success-card {
     padding: var(--sp-6) var(--sp-5);
+    border-radius: var(--radius-xl);
   }
 
   h1,

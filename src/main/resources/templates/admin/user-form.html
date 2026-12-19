@@ -12,7 +12,7 @@
 				<h1 class="page-title" th:text="${user == null} ? '新增用户' : '编辑用户'">新增用户</h1>
 				<p class="page-desc">
 					<span th:if="${user == null}">用户名创建后不可修改；初始密码由你设定，交付后请提示对方尽快改密。</span>
-					<span th:unless="${user == null}">密码留空表示不修改。修改密码后该用户的现有会话不会被立即踢下线。</span>
+					<span th:unless="${user == null}">密码留空表示不修改。重置密码、停用或降级管理员后，该用户的现有令牌与在线会话将立即失效。</span>
 				</p>
 			</div>
 			<a class="btn" th:href="@{/admin/users}">返回列表</a>

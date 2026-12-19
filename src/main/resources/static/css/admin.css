@@ -1,12 +1,8 @@
 /* ==========================================================================
-   AIDP 管理台样式
+   AIDP 管理台样式 · Material You (Material Design 3 Expressive)
    --------------------------------------------------------------------------
-   与认证页（hig.css）共用 tokens.css 的设计变量，所以两处观感一致：
-   同一个品牌色、同一套字阶与圆角、同一套明暗适配。
-   这里只写管理台特有的部分：顶栏、表格、表单、徽标。
-
-   刻意不用 CSS 框架：页面数量有限且都共用这一套组件，引入 Bootstrap/Tailwind 的收益
-   抵不过多一层构建与一份需要同步的设计语言。
+   与认证页共用 tokens.css，保持一致的色调表面、胶囊按钮与大圆角卡片。
+   无外部 CSS 框架或 CDN 依赖。
    ========================================================================== */
 @import url("tokens.css");
 
@@ -25,8 +21,8 @@ body {
   font-family: var(--font-sans);
   font-size: var(--fs-body);
   line-height: 1.5;
-  color: var(--label);
-  background: var(--bg-grouped);
+  color: var(--md-on-surface);
+  background-color: var(--md-surface);
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
   display: flex;
@@ -34,7 +30,7 @@ body {
 }
 
 a {
-  color: var(--brand);
+  color: var(--md-primary);
   text-decoration: none;
 }
 
@@ -42,17 +38,19 @@ a:hover {
   text-decoration: underline;
 }
 
-/* ---------------- 顶栏 ---------------- */
+/* ---------------- M3 顶栏（Top App Bar） ---------------- */
 .topbar {
   position: sticky;
   top: 0;
-  z-index: 10;
+  z-index: 20;
   display: flex;
   align-items: center;
-  gap: var(--sp-6);
+  gap: var(--sp-5);
   padding: 0 var(--sp-6);
-  height: 56px;
-  background: var(--bg-primary);
+  height: 64px;
+  background: var(--topbar-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--line);
 }
 
@@ -61,7 +59,7 @@ a:hover {
   align-items: center;
   gap: var(--sp-2);
   font-weight: var(--fw-semibold);
-  color: var(--label);
+  color: var(--md-on-surface);
 }
 
 .brand:hover {
@@ -71,11 +69,11 @@ a:hover {
 .brand-mark {
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: var(--radius-sm);
-  background: var(--brand);
-  color: var(--label-on-accent);
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-pill);
+  background: var(--md-primary);
+  color: var(--md-on-primary);
   font-size: var(--fs-footnote);
   font-weight: var(--fw-semibold);
 }
@@ -85,33 +83,40 @@ a:hover {
   font-weight: var(--fw-regular);
   font-size: var(--fs-footnote);
   padding-left: var(--sp-2);
-  border-left: 1px solid var(--line);
+  border-left: 1px solid var(--md-outline-variant);
   margin-left: var(--sp-1);
 }
 
+/* M3 胶囊导航指示器 */
 .nav {
   display: flex;
-  gap: var(--sp-1);
+  gap: 6px;
   margin-left: auto;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--md-surface-container);
 }
 
 .nav-link {
-  padding: var(--sp-2) var(--sp-3);
-  border-radius: var(--radius-md);
-  color: var(--label-secondary);
+  padding: 7px var(--sp-4);
+  border-radius: var(--radius-pill);
+  color: var(--md-on-surface-variant);
   font-size: var(--fs-subhead);
+  font-weight: var(--fw-medium);
+  transition: background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
 }
 
 .nav-link:hover {
-  background: var(--fill-secondary);
-  color: var(--label);
+  background: var(--md-surface-container-high);
+  color: var(--md-on-surface);
   text-decoration: none;
 }
 
 .nav-link.is-active {
-  background: var(--brand-soft);
-  color: var(--brand);
-  font-weight: var(--fw-medium);
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
+  font-weight: var(--fw-semibold);
 }
 
 .topbar-user {
@@ -121,14 +126,14 @@ a:hover {
   padding-left: var(--sp-4);
   border-left: 1px solid var(--line);
   font-size: var(--fs-subhead);
-  color: var(--label-secondary);
+  color: var(--md-on-surface-variant);
 }
 
 /* ---------------- 主区域 ---------------- */
 .main {
   flex: 1;
   width: 100%;
-  max-width: 1080px;
+  max-width: 1120px;
   margin: 0 auto;
   padding: var(--sp-8) var(--sp-6) var(--sp-10);
 }
@@ -144,30 +149,33 @@ a:hover {
 .page-title {
   font-size: var(--fs-title1);
   font-weight: var(--fw-semibold);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
+  color: var(--md-on-surface);
 }
 
 .page-desc {
   margin-top: var(--sp-1);
-  color: var(--label-secondary);
+  color: var(--md-on-surface-variant);
   font-size: var(--fs-subhead);
 }
 
+/* ---------------- M3 色调卡片 ---------------- */
 .card {
   background: var(--bg-primary);
   border: 1px solid var(--line);
   border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--elevation-1);
   overflow: hidden;
 }
 
 .card + .card {
-  margin-top: var(--sp-6);
+  margin-top: var(--sp-5);
 }
 
 .card-head {
-  padding: var(--sp-4) var(--sp-5);
+  padding: var(--sp-4) var(--sp-6);
   border-bottom: 1px solid var(--line);
+  background: var(--md-surface-container-low);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -177,10 +185,11 @@ a:hover {
 .card-title {
   font-size: var(--fs-callout);
   font-weight: var(--fw-semibold);
+  color: var(--md-on-surface);
 }
 
 .card-body {
-  padding: var(--sp-5);
+  padding: var(--sp-6);
 }
 
 /* ---------------- 表格 ---------------- */
@@ -196,19 +205,18 @@ a:hover {
 
 .table th {
   text-align: left;
-  font-weight: var(--fw-medium);
+  font-weight: var(--fw-semibold);
   font-size: var(--fs-caption1);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--label-tertiary);
+  letter-spacing: 0.03em;
+  color: var(--md-on-surface-variant);
   padding: var(--sp-3) var(--sp-4);
-  background: var(--bg-secondary);
+  background: var(--md-surface-container);
   border-bottom: 1px solid var(--line);
   white-space: nowrap;
 }
 
 .table td {
-  padding: var(--sp-3) var(--sp-4);
+  padding: 14px var(--sp-4);
   border-bottom: 1px solid var(--line);
   vertical-align: middle;
 }
@@ -217,14 +225,18 @@ a:hover {
   border-bottom: none;
 }
 
+.table tbody tr {
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
 .table tbody tr:hover {
-  background: var(--fill-tertiary);
+  background: var(--md-surface-container-low);
 }
 
 .cell-mono {
   font-family: var(--font-mono);
   font-size: var(--fs-caption1);
-  color: var(--label-secondary);
+  color: var(--md-on-surface-variant);
   word-break: break-all;
 }
 
@@ -236,6 +248,7 @@ a:hover {
 
 .cell-name {
   font-weight: var(--fw-medium);
+  color: var(--md-on-surface);
 }
 
 .cell-narrow {
@@ -253,12 +266,12 @@ a:hover {
   display: inline;
 }
 
-/* ---------------- 徽标 ---------------- */
+/* ---------------- M3 状态芯片 / 徽标 ---------------- */
 .badge {
   display: inline-flex;
   align-items: center;
-  gap: var(--sp-2);
-  padding: 2px var(--sp-2) 2px 6px;
+  gap: 6px;
+  padding: 4px var(--sp-3) 4px 8px;
   border-radius: var(--radius-pill);
   font-size: var(--fs-caption1);
   font-weight: var(--fw-medium);
@@ -279,8 +292,8 @@ a:hover {
 }
 
 .badge-off {
-  color: var(--label-tertiary);
-  background: var(--fill-secondary);
+  color: var(--md-on-surface-variant);
+  background: var(--md-surface-container-high);
 }
 
 .badge-warn {
@@ -289,64 +302,78 @@ a:hover {
 }
 
 .badge-admin {
-  color: var(--brand);
-  background: var(--brand-soft);
+  color: var(--md-on-primary-container);
+  background: var(--md-primary-container);
 }
 
-/* ---------------- 按钮 ---------------- */
+/* ---------------- M3 全胶囊按钮 ---------------- */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--sp-2);
-  height: 34px;
-  padding: 0 var(--sp-4);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-md);
-  background: var(--bg-primary);
-  color: var(--label);
+  height: 38px;
+  padding: 0 var(--sp-5);
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--md-on-surface);
   font-family: inherit;
   font-size: var(--fs-subhead);
   font-weight: var(--fw-medium);
   cursor: pointer;
-  transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+  transition: background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
 }
 
 .btn:hover {
-  background: var(--fill-secondary);
+  background: var(--md-surface-container);
+  text-decoration: none;
+}
+
+.btn:active {
+  transform: scale(0.98);
 }
 
 .btn-primary {
-  background: var(--brand);
-  border-color: var(--brand);
-  color: var(--label-on-accent);
+  background: var(--md-primary);
+  border-color: transparent;
+  color: var(--md-on-primary);
+  box-shadow: 0 2px 8px -3px rgba(52, 82, 196, 0.35);
 }
 
 .btn-primary:hover {
-  background: var(--brand-press);
-  border-color: var(--brand-press);
+  background: var(--md-primary-hover);
+  color: var(--md-on-primary);
+  box-shadow: 0 4px 12px -4px rgba(52, 82, 196, 0.42);
 }
 
 .btn-danger {
   color: var(--danger-ink);
-  border-color: var(--line-strong);
+  border-color: var(--md-outline-variant);
 }
 
 .btn-danger:hover {
   background: var(--danger-bg);
-  border-color: var(--danger-dot);
+  border-color: transparent;
+  color: var(--danger-ink);
 }
 
 .btn-link {
   border: none;
   background: none;
-  color: var(--brand);
-  padding: 0 var(--sp-1);
+  color: var(--md-primary);
+  padding: 0 var(--sp-2);
+  height: 32px;
 }
 
 .btn-link:hover {
-  background: none;
-  text-decoration: underline;
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  text-decoration: none;
 }
 
 .btn:focus-visible,
@@ -355,9 +382,9 @@ a:hover {
   box-shadow: var(--focus-ring);
 }
 
-/* ---------------- 表单 ---------------- */
+/* ---------------- M3 Outlined 表单 ---------------- */
 .form {
-  max-width: 560px;
+  max-width: 580px;
 }
 
 .field {
@@ -366,16 +393,18 @@ a:hover {
 
 .field-label {
   display: block;
-  font-size: var(--fs-subhead);
+  font-size: var(--fs-footnote);
   font-weight: var(--fw-medium);
-  margin-bottom: var(--sp-2);
+  color: var(--md-on-surface-variant);
+  margin-bottom: 6px;
+  padding-left: 2px;
 }
 
 .field-hint {
-  margin-top: var(--sp-2);
+  margin-top: 6px;
   font-size: var(--fs-caption1);
   color: var(--label-tertiary);
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
 .input,
@@ -384,18 +413,26 @@ a:hover {
   width: 100%;
   font-family: inherit;
   font-size: var(--fs-callout);
-  color: var(--label);
-  background: var(--bg-primary);
-  border: 1px solid var(--line-strong);
+  color: var(--md-on-surface);
+  background: var(--md-surface-container-lowest);
+  border: 1.5px solid var(--md-outline-variant);
   border-radius: var(--radius-md);
-  padding: 0 var(--sp-3);
-  height: 42px;
+  padding: 0 var(--sp-4);
+  height: 44px;
+  transition: border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.input:hover,
+.select:hover,
+.textarea:hover {
+  border-color: var(--md-outline);
 }
 
 .textarea {
   height: auto;
-  padding: var(--sp-3);
-  min-height: 88px;
+  padding: var(--sp-3) var(--sp-4);
+  min-height: 92px;
   resize: vertical;
   font-family: var(--font-mono);
   font-size: var(--fs-subhead);
@@ -406,7 +443,7 @@ a:hover {
 .select:focus,
 .textarea:focus {
   outline: none;
-  border-color: var(--brand);
+  border-color: var(--md-primary);
   box-shadow: var(--focus-ring);
 }
 
@@ -415,13 +452,14 @@ a:hover {
   align-items: center;
   gap: var(--sp-2);
   font-size: var(--fs-subhead);
+  font-weight: var(--fw-medium);
   cursor: pointer;
 }
 
 .check input {
-  width: 16px;
-  height: 16px;
-  accent-color: var(--brand);
+  width: 18px;
+  height: 18px;
+  accent-color: var(--md-primary);
 }
 
 .form-actions {
@@ -439,20 +477,19 @@ a:hover {
   padding: var(--sp-3) var(--sp-4);
   border-radius: var(--radius-lg);
   font-size: var(--fs-subhead);
+  font-weight: var(--fw-medium);
   margin-bottom: var(--sp-5);
-  border: 1px solid transparent;
+  border: none;
 }
 
 .alert-ok {
   color: var(--ok-ink);
   background: var(--ok-bg);
-  border-color: var(--ok-bg);
 }
 
 .alert-error {
   color: var(--danger-ink);
   background: var(--danger-bg);
-  border-color: var(--danger-bg);
 }
 
 .empty {
@@ -469,43 +506,48 @@ a:hover {
   color: var(--label-tertiary);
 }
 
-/* 分页条：与卡片同宽，靠右对齐；只有一页时片段本身不渲染 */
+/* ---------------- 分页条 ---------------- */
 .pager {
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: var(--sp-3);
-  margin-top: var(--sp-4);
+  margin-top: var(--sp-5);
 }
 
 .pager-info {
   font-size: var(--fs-caption1);
-  color: var(--label-secondary);
+  font-weight: var(--fw-medium);
+  color: var(--md-on-surface-variant);
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------------- 筛选条 ---------------- */
+/* ---------------- M3 色调筛选条 ---------------- */
 .filter-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-2);
   margin-bottom: var(--sp-4);
+  padding: var(--sp-3);
+  border-radius: var(--radius-lg);
+  background: var(--md-surface-container-low);
+  border: 1px solid var(--line);
 }
 
 .filter-input {
-  height: 34px;
+  height: 38px;
   font-size: var(--fs-subhead);
-  width: 210px;
+  width: 220px;
   flex: 1 1 160px;
-  max-width: 260px;
+  max-width: 280px;
 }
 
 .filter-select {
-  height: 34px;
+  height: 38px;
   font-size: var(--fs-subhead);
   width: auto;
-  min-width: 120px;
+  min-width: 124px;
 }
 
 @media (max-width: 720px) {
@@ -517,6 +559,16 @@ a:hover {
   .brand-sub,
   .topbar-user .user-name {
     display: none;
+  }
+
+  .nav {
+    overflow-x: auto;
+    max-width: 100%;
+  }
+
+  .nav-link {
+    padding: 6px var(--sp-3);
+    white-space: nowrap;
   }
 
   .main {

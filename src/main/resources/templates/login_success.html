@@ -47,20 +47,14 @@
 				idp.civer.cn
 			</div>
 
-			<a class="btn-primary" th:href="@{/account}"
-				style="display:block;text-align:center;text-decoration:none;line-height:44px">
-				账号设置
-			</a>
-
-			<a sec:authorize="hasAuthority('ROLE_ADMIN')" class="btn-primary"
-				th:href="@{/admin/users}"
-				style="display:block;text-align:center;text-decoration:none;line-height:44px;margin-top:12px">
-				进入管理台
-			</a>
-
-			<form th:action="@{/logout}" method="post" style="margin-top: var(--sp-6)">
-				<button type="submit" class="btn-logout btn-block">退出登录</button>
-			</form>
+			<div class="btn-stack">
+				<a sec:authorize="hasAuthority('ROLE_ADMIN')" class="btn-primary"
+					th:href="@{/admin/users}">进入管理台</a>
+				<a class="btn-tonal" th:href="@{/account}">账号设置</a>
+				<form th:action="@{/logout}" method="post">
+					<button type="submit" class="btn-logout btn-block">退出登录</button>
+				</form>
+			</div>
 		</div>
 	</main>
 	<div th:replace="~{fragments/footer :: footer}"></div>

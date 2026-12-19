@@ -12,7 +12,7 @@
 				<h1 class="page-title">用户</h1>
 				<p class="page-desc">
 					共 <span th:text="${pager.totalElements}">0</span> 个账号。
-					停用不清除授权记录，可再次编辑恢复。
+					停用会立即吊销当前令牌与在线会话，但保留历史记录，可再次编辑恢复。
 				</p>
 			</div>
 			<a class="btn btn-primary" th:href="@{/admin/users/new}">新增用户</a>
