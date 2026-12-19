@@ -55,7 +55,7 @@ a:hover {
   flex: 1;
   display: grid;
   place-items: center;
-  padding: var(--sp-10) var(--sp-6);
+  padding: max(var(--sp-10), env(safe-area-inset-top)) max(var(--sp-6), env(safe-area-inset-right)) var(--sp-10) max(var(--sp-6), env(safe-area-inset-left));
 }
 
 /* ---------------- M3 表达型卡片 ---------------- */
@@ -425,8 +425,8 @@ form > .btn-submit {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 28px;
-  padding: 0 var(--sp-3);
+  min-height: 28px;
+  padding: 4px var(--sp-3);
   border-radius: var(--radius-pill);
   font-family: var(--font-mono);
   font-size: var(--fs-caption1);
@@ -674,7 +674,7 @@ form > .btn-submit {
 /* ---------------- 页脚 ---------------- */
 .site-footer {
   flex-shrink: 0;
-  padding: var(--sp-5) var(--sp-6) max(var(--sp-5), env(safe-area-inset-bottom));
+  padding: var(--sp-5) max(var(--sp-6), env(safe-area-inset-right)) max(var(--sp-5), env(safe-area-inset-bottom)) max(var(--sp-6), env(safe-area-inset-left));
   text-align: center;
   font-size: var(--fs-caption1);
 }
@@ -714,6 +714,11 @@ form > .btn-submit {
 
 /* ---------------- 平板与手机适配 ---------------- */
 @media (max-width: 760px) {
+  body {
+    /* 避免 iOS Safari 固定背景径向渐变在滚动/缩收地址栏时抖动或裁切 */
+    background-attachment: scroll;
+  }
+
   .form-group input {
     /* >= 16px 防止 iOS Safari 聚焦自动放大 */
     font-size: 16px;
@@ -722,7 +727,7 @@ form > .btn-submit {
 
 @media (max-width: 520px) {
   .page-main {
-    padding: var(--sp-6) var(--sp-4);
+    padding: max(var(--sp-6), env(safe-area-inset-top)) max(var(--sp-4), env(safe-area-inset-right)) var(--sp-6) max(var(--sp-4), env(safe-area-inset-left));
     align-items: start;
   }
 
