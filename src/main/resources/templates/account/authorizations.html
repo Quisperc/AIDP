@@ -22,28 +22,37 @@
 				还没有授权记录。登录某个已接入的应用并同意授权后，它会出现在这里。
 			</div>
 			<div class="table-wrap" th:unless="${#lists.isEmpty(authorizations)}">
-				<table class="table table-responsive">
+				<table class="table table-fixed table-responsive">
+					<colgroup>
+						<col class="col-authz-app" />
+						<col class="col-authz-id" />
+						<col class="col-authz-scopes" />
+						<col class="col-authz-count" />
+						<col class="col-authz-actions" />
+					</colgroup>
 					<thead>
 						<tr>
 							<th>应用</th>
 							<th>客户端 ID</th>
 							<th>已授予权限</th>
-							<th>有效令牌记录</th>
-							<th></th>
+							<th class="col-right">有效令牌记录</th>
+							<th class="col-right">操作</th>
 						</tr>
 					</thead>
 					<tbody>
 						<tr th:each="a : ${authorizations}">
-							<td class="cell-name" data-label="应用" th:text="${a.clientName}">应用</td>
-							<td class="cell-mono" data-label="客户端 ID" th:text="${a.clientId}">client-id</td>
-							<td data-label="已授予权限" th:text="${a.scopes} ?: '—'">openid, profile</td>
-							<td class="cell-mono" data-label="令牌记录" th:text="${a.tokenCount}">0</td>
-							<td class="cell-narrow cell-actions">
-								<form th:action="@{/account/authorizations/{id}/revoke(id=${a.clientId})}" method="post"
-									onsubmit="return confirm('确定撤销「' + this.dataset.name + '」的授权？');"
-									th:attr="data-name=${a.clientName}">
-									<button type="submit" class="btn btn-danger">撤销</button>
-								</form>
+							<td class="cell-name cell-ellipsis" data-label="应用" th:text="${a.clientName}" th:attr="title=${a.clientName}">应用</td>
+							<td class="cell-mono cell-ellipsis" data-label="客户端 ID" th:text="${a.clientId}" th:attr="title=${a.clientId}">client-id</td>
+							<td class="cell-detail" data-label="已授予权限" th:text="${a.scopes} ?: '—'">openid, profile</td>
+							<td class="cell-mono col-right" data-label="有效令牌记录" th:text="${a.tokenCount}">0</td>
+							<td class="cell-actions col-right">
+								<div class="row-actions">
+									<form th:action="@{/account/authorizations/{id}/revoke(id=${a.clientId})}" method="post"
+										onsubmit="return confirm('确定撤销「' + this.dataset.name + '」的授权？');"
+										th:attr="data-name=${a.clientName}">
+										<button type="submit" class="btn btn-danger">撤销</button>
+									</form>
+								</div>
 							</td>
 						</tr>
 					</tbody>
@@ -51,17 +60,20 @@
 			</div>
 		</div>
 
-		<div class="card">
-			<div class="card-head"><span class="card-title">撤销的作用范围</span></div>
-			<div class="card-body">
-				<p class="field-hint" style="margin-top: 0">
-					撤销只作用于「你 + 这个应用」，不会影响其他用户或其他应用。认证中心会同时删除
-					授权同意与已签发令牌（含 refresh token），下次登录该应用时需要重新同意。
-				</p>
-				<p class="field-hint">
-					认证中心不提供任何私有登出推送：全局退出只吊销服务端令牌与同意记录。
-					若该应用内仍显示已登录，请在该应用内自行退出（标准的 RP-Initiated Logout）。
-				</p>
+		<div class="settings-section" style="margin-top: var(--sp-8);">
+			<div class="settings-meta">
+				<h2 class="settings-title">撤销的作用范围</h2>
+				<p class="settings-desc">只影响你与目标应用之间的关联，不影响其他账号或其他已接入应用。</p>
+			</div>
+			<div class="card">
+				<div class="card-body">
+					<p class="field-hint" style="margin-top: 0">
+						认证中心会同时删除授权同意与已签发令牌（含 refresh token），下次登录该应用时需要重新同意。
+					</p>
+					<p class="field-hint">
+						认证中心不提供私有登出推送：全局退出只吊销服务端令牌与同意记录。若该应用内仍显示已登录，请在该应用内自行退出（RP-Initiated Logout）。
+					</p>
+				</div>
 			</div>
 		</div>
 	</main>

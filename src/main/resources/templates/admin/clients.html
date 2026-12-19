@@ -25,7 +25,15 @@
 				还没有客户端。子系统接入前需要先在这里注册，拿到 client_id / secret。
 			</div>
 			<div class="table-wrap" th:unless="${#lists.isEmpty(clients)}">
-				<table class="table table-responsive">
+				<table class="table table-fixed table-responsive">
+					<colgroup>
+						<col class="col-client-id" />
+						<col class="col-client-name" />
+						<col class="col-client-uri" />
+						<col class="col-client-pkce" />
+						<col class="col-client-caps" />
+						<col class="col-client-actions" />
+					</colgroup>
 					<thead>
 						<tr>
 							<th>Client ID</th>
@@ -33,14 +41,14 @@
 							<th>Redirect URI</th>
 							<th>PKCE</th>
 							<th>能力</th>
-							<th></th>
+							<th class="col-right">操作</th>
 						</tr>
 					</thead>
 					<tbody>
 						<tr th:each="c : ${clients}">
-							<td class="cell-mono" data-label="Client ID" th:text="${c.clientId}">client-id</td>
-							<td data-label="名称" th:text="${#strings.isEmpty(c.clientName) ? '—' : c.clientName}">名称</td>
-							<td class="cell-mono cell-uri" data-label="Redirect URI" th:text="${#strings.isEmpty(c.redirectUri) ? '—' : c.redirectUri}">uri</td>
+							<td class="cell-mono cell-ellipsis" data-label="Client ID" th:text="${c.clientId}" th:attr="title=${c.clientId}">client-id</td>
+							<td class="cell-name cell-ellipsis" data-label="名称" th:text="${#strings.isEmpty(c.clientName) ? '—' : c.clientName}" th:attr="title=${c.clientName}">名称</td>
+							<td class="cell-detail cell-uri" data-label="Redirect URI" th:text="${#strings.isEmpty(c.redirectUri) ? '—' : c.redirectUri}">uri</td>
 							<td data-label="PKCE">
 								<span class="badge"
 									th:classappend="${c.requirePkce} ? 'badge-ok' : 'badge-warn'"
@@ -51,7 +59,7 @@
 								<span class="badge badge-admin" th:if="${c.enableClientCredentials}">M2M</span>
 								<span class="cell-mono" th:if="${c.requireConsent and !c.enableClientCredentials}">—</span>
 							</td>
-							<td class="cell-narrow cell-actions">
+							<td class="cell-actions col-right">
 								<div class="row-actions">
 									<a class="btn" th:href="@{/admin/clients/{id}/edit(id=${c.clientId})}">编辑</a>
 									<form th:action="@{/admin/clients/{id}/delete(id=${c.clientId})}" method="post"

@@ -17,50 +17,58 @@
 			</div>
 		</div>
 
-		<form class="filter-bar filter-bar-audit" th:action="@{/admin/audit}" method="get">
-			<input class="input filter-input" type="text" name="actor" th:value="${actor}"
-				placeholder="操作者" />
-			<select class="select filter-select" name="action">
-				<option value="">全部动作</option>
-				<option th:each="opt : ${actionOptions}" th:value="${opt.code}"
-					th:text="${opt.label}" th:selected="${action == opt.code}">新建用户</option>
-			</select>
-			<input class="input filter-input" type="text" name="target" th:value="${target}"
-				placeholder="操作对象" />
-			<div class="filter-actions">
-				<button type="submit" class="btn btn-primary">筛选</button>
-				<a class="btn" th:if="${actor != null or !#strings.isEmpty(action) or target != null}"
-					th:href="@{/admin/audit}">重置</a>
-			</div>
-		</form>
-
 		<div class="card">
+			<form class="card-toolbar filter-grid-audit" th:action="@{/admin/audit}" method="get">
+				<input class="input filter-input" type="text" name="actor" th:value="${actor}"
+					placeholder="筛选操作者" aria-label="操作者" />
+				<select class="select filter-select" name="action" aria-label="动作类型">
+					<option value="">全部动作</option>
+					<option th:each="opt : ${actionOptions}" th:value="${opt.code}"
+						th:text="${opt.label}" th:selected="${action == opt.code}">新建用户</option>
+				</select>
+				<input class="input filter-input" type="text" name="target" th:value="${target}"
+					placeholder="筛选操作对象" aria-label="操作对象" />
+				<div class="filter-actions">
+					<button type="submit" class="btn btn-primary">筛选</button>
+					<a class="btn" th:if="${actor != null or !#strings.isEmpty(action) or target != null}"
+						th:href="@{/admin/audit}">重置</a>
+				</div>
+			</form>
+
 			<div th:if="${#lists.isEmpty(logs)}" class="empty">
 				<span th:if="${actor != null or !#strings.isEmpty(action) or target != null}">没有匹配的审计记录。</span>
 				<span th:unless="${actor != null or !#strings.isEmpty(action) or target != null}">还没有审计记录。</span>
 			</div>
 			<div class="table-wrap" th:unless="${#lists.isEmpty(logs)}">
-				<table class="table table-responsive">
+				<table class="table table-fixed table-responsive">
+					<colgroup>
+						<col class="col-audit-time" />
+						<col class="col-audit-actor" />
+						<col class="col-audit-action" />
+						<col class="col-audit-target" />
+						<col class="col-audit-detail" />
+						<col class="col-audit-ip" />
+					</colgroup>
 					<thead>
 						<tr>
-							<th class="cell-narrow">时间</th>
+							<th>时间</th>
 							<th>操作者</th>
 							<th>动作</th>
 							<th>对象</th>
 							<th>详情</th>
-							<th class="cell-narrow">IP</th>
+							<th class="col-right">来源 IP</th>
 						</tr>
 					</thead>
 					<tbody>
 						<tr th:each="log : ${logs}">
-							<td class="cell-mono" data-label="时间" th:text="${log.time}">2026-11-04 00:00:00</td>
-							<td class="cell-name" data-label="操作者" th:text="${log.actor}">admin</td>
+							<td class="cell-mono cell-narrow" data-label="时间" th:text="${log.time}">2026-11-04 00:00:00</td>
+							<td class="cell-name cell-ellipsis" data-label="操作者" th:text="${log.actor}" th:attr="title=${log.actor}">admin</td>
 							<td data-label="动作">
-								<span class="badge badge-off" th:text="${log.actionLabel}">修改用户</span>
+								<span class="badge" th:classappend="${log.badgeClass()}" th:text="${log.actionLabel}">修改用户</span>
 							</td>
-							<td class="cell-mono" data-label="对象" th:text="${log.target} ?: '—'">target</td>
-							<td class="cell-uri" data-label="详情" th:text="${log.detail} ?: '—'">detail</td>
-							<td class="cell-mono" data-label="IP" th:text="${log.ip} ?: '—'">127.0.0.1</td>
+							<td class="cell-mono cell-ellipsis" data-label="对象" th:text="${log.target} ?: '—'" th:attr="title=${log.target}">target</td>
+							<td class="cell-detail" data-label="详情" th:text="${log.detail} ?: '—'">detail</td>
+							<td class="cell-mono cell-narrow col-right" data-label="来源 IP" th:text="${log.ip} ?: '—'">127.0.0.1</td>
 						</tr>
 					</tbody>
 				</table>

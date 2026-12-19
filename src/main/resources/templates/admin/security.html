@@ -6,7 +6,7 @@
 <body>
 	<header th:replace="~{fragments/admin :: topbar('security')}"></header>
 
-	<main class="main">
+	<main class="main main-settings">
 		<div class="page-head">
 			<div>
 				<h1 class="page-title">安全与签名密钥</h1>
@@ -21,15 +21,22 @@
 		<div class="card">
 			<div class="card-head">
 				<h2 class="card-title">当前生效密钥</h2>
+				<span class="badge badge-off">仅展示公开元数据</span>
 			</div>
 			<div class="table-wrap">
-				<table class="table table-responsive">
+				<table class="table table-fixed table-responsive">
+					<colgroup>
+						<col class="col-key-id" />
+						<col class="col-key-status" />
+						<col class="col-key-time" />
+						<col class="col-key-time" />
+					</colgroup>
 					<thead>
 						<tr>
 							<th>Key ID (kid)</th>
 							<th>状态</th>
 							<th>激活时间</th>
-							<th>宽限期过期时间</th>
+							<th>过期时间</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -45,33 +52,36 @@
 									th:classappend="${k.status == 'ACTIVE'} ? 'badge-ok' : 'badge-warn'"
 									th:text="${k.status == 'ACTIVE'} ? '签发中 (ACTIVE)' : '仅验签 (VERIFY_ONLY)'">ACTIVE</span>
 							</td>
-							<td class="cell-mono" data-label="激活时间" th:text="${k.activatedAt}">—</td>
-							<td class="cell-mono" data-label="过期时间" th:text="${k.expiresAt}">—</td>
+							<td class="cell-mono cell-narrow" data-label="激活时间" th:text="${k.activatedAt}">—</td>
+							<td class="cell-mono cell-narrow" data-label="过期时间" th:text="${k.expiresAt}">—</td>
 						</tr>
 					</tbody>
 				</table>
 			</div>
 		</div>
 
-		<div class="card">
-			<div class="card-head">
-				<h2 class="card-title">轮换 RSA 签名密钥</h2>
+		<section class="settings-section" style="margin-top: var(--sp-8); padding-top: var(--sp-8); border-top: 1px solid var(--line);">
+			<div class="settings-meta">
+				<h2 class="settings-title">轮换签名密钥</h2>
+				<p class="settings-desc">建议每 90 天轮换一次。宽限期应大于所有客户端的最大 Access Token 有效期（默认 24 小时），过期后的 <code>VERIFY_ONLY</code> 记录由每日凌晨任务自动清理。</p>
 			</div>
-			<div class="card-body">
-				<form class="form" th:action="@{/admin/security/rotate-key}" method="post"
-					onsubmit="return confirm('确认生成新的 RSA-2048 签名密钥？原密钥将转为 VERIFY_ONLY 并在宽限期后移除。')">
-					<div class="field">
-						<label class="field-label" for="graceHours">旧公钥保留宽限期（小时）</label>
-						<input class="input" id="graceHours" name="graceHours" type="number"
-							min="1" max="720" value="24" required />
-						<p class="field-hint">建议大于所有客户端的最大 Access Token 有效期，默认 24 小时（范围 1–720 小时）。</p>
-					</div>
-					<div class="form-actions">
-						<button type="submit" class="btn btn-primary">立即轮换密钥</button>
-					</div>
-				</form>
+			<div class="card">
+				<div class="card-body">
+					<form class="form" th:action="@{/admin/security/rotate-key}" method="post"
+						onsubmit="return confirm('确认生成新的 RSA-2048 签名密钥？原密钥将转为 VERIFY_ONLY 并在宽限期后移除。')">
+						<div class="field">
+							<label class="field-label" for="graceHours">旧公钥保留宽限期（小时）</label>
+							<input class="input" id="graceHours" name="graceHours" type="number"
+								min="1" max="720" value="24" required />
+							<p class="field-hint">范围 1–720 小时（最长 30 天）。操作将写入操作审计。</p>
+						</div>
+						<div class="form-actions">
+							<button type="submit" class="btn btn-primary">立即轮换密钥</button>
+						</div>
+					</form>
+				</div>
 			</div>
-		</div>
+		</section>
 	</main>
 
 	<footer class="footer">AIDP 统一身份认证 · 管理台</footer>

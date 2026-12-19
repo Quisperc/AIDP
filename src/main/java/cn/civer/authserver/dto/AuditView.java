@@ -55,4 +55,20 @@ public record AuditView(
 			default -> action;
 		};
 	}
+
+	/** 供审计列表渲染语义化状态胶囊（按动作风险等级区分颜色，异常操作一眼可辨）。 */
+	public String badgeClass() {
+		if (action == null) {
+			return "badge-off";
+		}
+		return switch (action) {
+			case "USER_CREATE", "CLIENT_CREATE" -> "badge-ok";
+			case "USER_UPDATE", "CLIENT_UPDATE", "ACCOUNT_UPDATE" -> "badge-admin";
+			case "USER_DISABLE", "CLIENT_DELETE" -> "badge-danger";
+			case "LOGIN_BLOCKED", "AUTHZ_REVOKE" -> "badge-warn";
+			case "ADMIN_LOGIN" -> "badge-info";
+			case "SIGNING_KEY_ROTATE" -> "badge-purple";
+			default -> "badge-off";
+		};
+	}
 }
