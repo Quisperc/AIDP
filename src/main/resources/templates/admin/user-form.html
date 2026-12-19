@@ -40,8 +40,16 @@
 					<div class="field">
 						<label class="field-label" for="password"
 							th:text="${user == null} ? '初始密码' : '重置密码（留空不修改）'">密码</label>
-						<input class="input" id="password" name="password" type="password"
-							th:required="${user == null}" autocomplete="new-password" placeholder="至少 8 位，避免使用弱口令" />
+						<div class="input-wrap">
+							<input class="input" id="password" name="password" type="password"
+								th:required="${user == null}" minlength="8" autocomplete="new-password" placeholder="至少 8 位，避免使用弱口令" />
+							<button type="button" class="pwd-toggle" data-toggle-password="password"
+								aria-label="显示密码" aria-pressed="false">
+								<svg viewBox="0 0 24 24" aria-hidden="true">
+									<path d="M12 5C6.5 5 2 9.2 1 12c1 2.8 5.5 7 11 7s10-4.2 11-7c-1-2.8-5.5-7-11-7zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" />
+								</svg>
+							</button>
+						</div>
 					</div>
 
 				<div class="field">

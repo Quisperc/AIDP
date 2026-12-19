@@ -205,6 +205,50 @@ h2 {
   box-shadow: var(--focus-ring);
 }
 
+/* 密码输入 + 显隐切换 */
+.input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.input-wrap input {
+  padding-right: 48px;
+}
+
+.pwd-toggle {
+  position: absolute;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--md-on-surface-variant);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.pwd-toggle:hover {
+  background: var(--md-surface-container-high);
+  color: var(--md-on-surface);
+}
+
+.pwd-toggle svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+button[aria-busy='true'] {
+  opacity: 0.72;
+  cursor: progress;
+}
+
 /* ---------------- M3 全胶囊按钮 ---------------- */
 .btn-primary,
 .btn-secondary,
@@ -630,7 +674,7 @@ form > .btn-submit {
 /* ---------------- 页脚 ---------------- */
 .site-footer {
   flex-shrink: 0;
-  padding: var(--sp-5) var(--sp-6);
+  padding: var(--sp-5) var(--sp-6) max(var(--sp-5), env(safe-area-inset-bottom));
   text-align: center;
   font-size: var(--fs-caption1);
 }
@@ -668,8 +712,15 @@ form > .btn-submit {
   background: var(--md-outline-variant);
 }
 
-/* ---------------- 小屏 ---------------- */
-@media (max-width: 480px) {
+/* ---------------- 平板与手机适配 ---------------- */
+@media (max-width: 760px) {
+  .form-group input {
+    /* >= 16px 防止 iOS Safari 聚焦自动放大 */
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 520px) {
   .page-main {
     padding: var(--sp-6) var(--sp-4);
     align-items: start;

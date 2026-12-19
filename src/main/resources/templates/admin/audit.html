@@ -17,7 +17,7 @@
 			</div>
 		</div>
 
-		<form class="filter-bar" th:action="@{/admin/audit}" method="get">
+		<form class="filter-bar filter-bar-audit" th:action="@{/admin/audit}" method="get">
 			<input class="input filter-input" type="text" name="actor" th:value="${actor}"
 				placeholder="操作者" />
 			<select class="select filter-select" name="action">
@@ -27,9 +27,11 @@
 			</select>
 			<input class="input filter-input" type="text" name="target" th:value="${target}"
 				placeholder="操作对象" />
-			<button type="submit" class="btn btn-primary">筛选</button>
-			<a class="btn" th:if="${actor != null or !#strings.isEmpty(action) or target != null}"
-				th:href="@{/admin/audit}">重置</a>
+			<div class="filter-actions">
+				<button type="submit" class="btn btn-primary">筛选</button>
+				<a class="btn" th:if="${actor != null or !#strings.isEmpty(action) or target != null}"
+					th:href="@{/admin/audit}">重置</a>
+			</div>
 		</form>
 
 		<div class="card">
@@ -38,7 +40,7 @@
 				<span th:unless="${actor != null or !#strings.isEmpty(action) or target != null}">还没有审计记录。</span>
 			</div>
 			<div class="table-wrap" th:unless="${#lists.isEmpty(logs)}">
-				<table class="table">
+				<table class="table table-responsive">
 					<thead>
 						<tr>
 							<th class="cell-narrow">时间</th>
@@ -51,14 +53,14 @@
 					</thead>
 					<tbody>
 						<tr th:each="log : ${logs}">
-							<td class="cell-mono" th:text="${log.time}">2026-11-04 00:00:00</td>
-							<td class="cell-name" th:text="${log.actor}">admin</td>
-							<td>
+							<td class="cell-mono" data-label="时间" th:text="${log.time}">2026-11-04 00:00:00</td>
+							<td class="cell-name" data-label="操作者" th:text="${log.actor}">admin</td>
+							<td data-label="动作">
 								<span class="badge badge-off" th:text="${log.actionLabel}">修改用户</span>
 							</td>
-							<td class="cell-mono" th:text="${log.target} ?: '—'">target</td>
-							<td class="cell-uri" th:text="${log.detail} ?: '—'">detail</td>
-							<td class="cell-mono" th:text="${log.ip} ?: '—'">127.0.0.1</td>
+							<td class="cell-mono" data-label="对象" th:text="${log.target} ?: '—'">target</td>
+							<td class="cell-uri" data-label="详情" th:text="${log.detail} ?: '—'">detail</td>
+							<td class="cell-mono" data-label="IP" th:text="${log.ip} ?: '—'">127.0.0.1</td>
 						</tr>
 					</tbody>
 				</table>

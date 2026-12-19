@@ -22,7 +22,7 @@
 				还没有授权记录。登录某个已接入的应用并同意授权后，它会出现在这里。
 			</div>
 			<div class="table-wrap" th:unless="${#lists.isEmpty(authorizations)}">
-				<table class="table">
+				<table class="table table-responsive">
 					<thead>
 						<tr>
 							<th>应用</th>
@@ -34,11 +34,11 @@
 					</thead>
 					<tbody>
 						<tr th:each="a : ${authorizations}">
-							<td class="cell-name" th:text="${a.clientName}">应用</td>
-							<td class="cell-mono" th:text="${a.clientId}">client-id</td>
-							<td th:text="${a.scopes} ?: '—'">openid, profile</td>
-							<td th:text="${a.tokenCount}">0</td>
-							<td class="cell-narrow">
+							<td class="cell-name" data-label="应用" th:text="${a.clientName}">应用</td>
+							<td class="cell-mono" data-label="客户端 ID" th:text="${a.clientId}">client-id</td>
+							<td data-label="已授予权限" th:text="${a.scopes} ?: '—'">openid, profile</td>
+							<td class="cell-mono" data-label="令牌记录" th:text="${a.tokenCount}">0</td>
+							<td class="cell-narrow cell-actions">
 								<form th:action="@{/account/authorizations/{id}/revoke(id=${a.clientId})}" method="post"
 									onsubmit="return confirm('确定撤销「' + this.dataset.name + '」的授权？');"
 									th:attr="data-name=${a.clientName}">

@@ -3,10 +3,13 @@
 
 <head>
 	<meta charset="UTF-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 	<meta name="color-scheme" content="light dark">
+	<meta name="theme-color" content="#f4faf8" media="(prefers-color-scheme: light)">
+	<meta name="theme-color" content="#0e1513" media="(prefers-color-scheme: dark)">
 	<title>授权确认 · AIDP 统一身份认证</title>
 	<link rel="stylesheet" th:href="@{/css/hig.css}">
+	<script defer th:src="@{/js/ui.js}"></script>
 </head>
 
 <body>
@@ -56,19 +59,13 @@
 				<p class="scope-hint">取消勾选某项权限，可能导致该应用无法正常登录。授权后可在认证中心「已授权应用」页自行撤销。</p>
 
 				<div class="btn-group">
-					<button type="button" class="btn-secondary" onclick="cancelConsent()">拒绝</button>
+					<button type="button" class="btn-secondary" data-consent-cancel>拒绝</button>
 					<button type="submit" class="btn-primary" id="submit-consent">允许授权</button>
 				</div>
 			</form>
 		</div>
 	</main>
 	<div th:replace="~{fragments/footer :: footer}"></div>
-
-	<script>
-		function cancelConsent() {
-			window.history.back();
-		}
-	</script>
 </body>
 
 </html>

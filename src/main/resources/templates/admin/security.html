@@ -23,7 +23,7 @@
 				<h2 class="card-title">当前生效密钥</h2>
 			</div>
 			<div class="table-wrap">
-				<table class="table">
+				<table class="table table-responsive">
 					<thead>
 						<tr>
 							<th>Key ID (kid)</th>
@@ -34,14 +34,19 @@
 					</thead>
 					<tbody>
 						<tr th:each="k : ${keys}">
-							<td class="cell-mono" th:text="${k.keyId}">kid</td>
-							<td>
+							<td class="cell-mono" data-label="Key ID">
+								<span class="copy-row">
+									<span th:text="${k.keyId}">kid</span>
+									<button type="button" class="btn-chip" th:attr="data-copy=${k.keyId}">复制</button>
+								</span>
+							</td>
+							<td data-label="状态">
 								<span class="badge"
 									th:classappend="${k.status == 'ACTIVE'} ? 'badge-ok' : 'badge-warn'"
 									th:text="${k.status == 'ACTIVE'} ? '签发中 (ACTIVE)' : '仅验签 (VERIFY_ONLY)'">ACTIVE</span>
 							</td>
-							<td class="cell-mono" th:text="${k.activatedAt}">—</td>
-							<td class="cell-mono" th:text="${k.expiresAt}">—</td>
+							<td class="cell-mono" data-label="激活时间" th:text="${k.activatedAt}">—</td>
+							<td class="cell-mono" data-label="过期时间" th:text="${k.expiresAt}">—</td>
 						</tr>
 					</tbody>
 				</table>

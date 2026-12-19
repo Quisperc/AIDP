@@ -25,7 +25,7 @@
 				还没有客户端。子系统接入前需要先在这里注册，拿到 client_id / secret。
 			</div>
 			<div class="table-wrap" th:unless="${#lists.isEmpty(clients)}">
-				<table class="table">
+				<table class="table table-responsive">
 					<thead>
 						<tr>
 							<th>Client ID</th>
@@ -38,20 +38,20 @@
 					</thead>
 					<tbody>
 						<tr th:each="c : ${clients}">
-							<td class="cell-mono" th:text="${c.clientId}">client-id</td>
-							<td th:text="${#strings.isEmpty(c.clientName) ? '—' : c.clientName}">名称</td>
-							<td class="cell-mono cell-uri" th:text="${#strings.isEmpty(c.redirectUri) ? '—' : c.redirectUri}">uri</td>
-							<td>
+							<td class="cell-mono" data-label="Client ID" th:text="${c.clientId}">client-id</td>
+							<td data-label="名称" th:text="${#strings.isEmpty(c.clientName) ? '—' : c.clientName}">名称</td>
+							<td class="cell-mono cell-uri" data-label="Redirect URI" th:text="${#strings.isEmpty(c.redirectUri) ? '—' : c.redirectUri}">uri</td>
+							<td data-label="PKCE">
 								<span class="badge"
 									th:classappend="${c.requirePkce} ? 'badge-ok' : 'badge-warn'"
 									th:text="${c.requirePkce} ? '已强制' : '未强制'">已强制</span>
 							</td>
-							<td>
+							<td data-label="能力">
 								<span class="badge badge-off" th:if="${!c.requireConsent}">免同意</span>
 								<span class="badge badge-admin" th:if="${c.enableClientCredentials}">M2M</span>
 								<span class="cell-mono" th:if="${c.requireConsent and !c.enableClientCredentials}">—</span>
 							</td>
-							<td class="cell-narrow">
+							<td class="cell-narrow cell-actions">
 								<div class="row-actions">
 									<a class="btn" th:href="@{/admin/clients/{id}/edit(id=${c.clientId})}">编辑</a>
 									<form th:action="@{/admin/clients/{id}/delete(id=${c.clientId})}" method="post"

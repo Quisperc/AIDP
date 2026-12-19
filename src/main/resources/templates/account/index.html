@@ -24,8 +24,11 @@
 			</div>
 			<div class="card-body">
 				<p class="field-hint" style="margin-top: 0">
-					登录名：<span th:text="${account.username}">admin</span> ·
-					主体标识（sub）：<span class="cell-mono" th:text="${account.publicId}">uuid</span>
+					<span class="copy-row">
+						<span>登录名：<strong th:text="${account.username}">admin</strong></span>
+						<span>· 主体标识（sub）：<code th:text="${account.publicId}">uuid</code></span>
+						<button type="button" class="btn-chip" th:attr="data-copy=${account.publicId}">复制</button>
+					</span>
 				</p>
 				<p class="field-hint">
 					主体标识永不改变，子系统按 (iss, sub) 关联账号；改登录名不会造成账号失配，
@@ -66,18 +69,42 @@
 				<form class="form" th:action="@{/account/password}" method="post">
 					<div class="field">
 						<label class="field-label" for="currentPassword">原密码</label>
-						<input class="input" id="currentPassword" name="currentPassword" type="password"
-							autocomplete="current-password" required />
+						<div class="input-wrap">
+							<input class="input" id="currentPassword" name="currentPassword" type="password"
+								autocomplete="current-password" required />
+							<button type="button" class="pwd-toggle" data-toggle-password="currentPassword"
+								aria-label="显示密码" aria-pressed="false">
+								<svg viewBox="0 0 24 24" aria-hidden="true">
+									<path d="M12 5C6.5 5 2 9.2 1 12c1 2.8 5.5 7 11 7s10-4.2 11-7c-1-2.8-5.5-7-11-7zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" />
+								</svg>
+							</button>
+						</div>
 					</div>
 					<div class="field">
 						<label class="field-label" for="newPassword">新密码</label>
-						<input class="input" id="newPassword" name="newPassword" type="password"
-							autocomplete="new-password" required placeholder="至少 8 位" />
+						<div class="input-wrap">
+							<input class="input" id="newPassword" name="newPassword" type="password"
+								autocomplete="new-password" minlength="8" required placeholder="至少 8 位" />
+							<button type="button" class="pwd-toggle" data-toggle-password="newPassword"
+								aria-label="显示密码" aria-pressed="false">
+								<svg viewBox="0 0 24 24" aria-hidden="true">
+									<path d="M12 5C6.5 5 2 9.2 1 12c1 2.8 5.5 7 11 7s10-4.2 11-7c-1-2.8-5.5-7-11-7zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" />
+								</svg>
+							</button>
+						</div>
 					</div>
 					<div class="field">
 						<label class="field-label" for="confirmPassword">确认新密码</label>
-						<input class="input" id="confirmPassword" name="confirmPassword" type="password"
-							autocomplete="new-password" required />
+						<div class="input-wrap">
+							<input class="input" id="confirmPassword" name="confirmPassword" type="password"
+								autocomplete="new-password" minlength="8" required />
+							<button type="button" class="pwd-toggle" data-toggle-password="confirmPassword"
+								aria-label="显示密码" aria-pressed="false">
+								<svg viewBox="0 0 24 24" aria-hidden="true">
+									<path d="M12 5C6.5 5 2 9.2 1 12c1 2.8 5.5 7 11 7s10-4.2 11-7c-1-2.8-5.5-7-11-7zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" />
+								</svg>
+							</button>
+						</div>
 					</div>
 					<div class="form-actions">
 						<button type="submit" class="btn btn-primary">修改并退出</button>
@@ -98,8 +125,16 @@
 					</div>
 					<div class="field">
 						<label class="field-label" for="renamePassword">原密码</label>
-						<input class="input" id="renamePassword" name="currentPassword" type="password"
-							autocomplete="current-password" required />
+						<div class="input-wrap">
+							<input class="input" id="renamePassword" name="currentPassword" type="password"
+								autocomplete="current-password" required />
+							<button type="button" class="pwd-toggle" data-toggle-password="renamePassword"
+								aria-label="显示密码" aria-pressed="false">
+								<svg viewBox="0 0 24 24" aria-hidden="true">
+									<path d="M12 5C6.5 5 2 9.2 1 12c1 2.8 5.5 7 11 7s10-4.2 11-7c-1-2.8-5.5-7-11-7zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" />
+								</svg>
+							</button>
+						</div>
 					</div>
 					<div class="form-actions">
 						<button type="submit" class="btn btn-primary">修改并退出</button>

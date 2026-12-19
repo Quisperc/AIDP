@@ -238,6 +238,7 @@ a:hover {
   font-size: var(--fs-caption1);
   color: var(--md-on-surface-variant);
   word-break: break-all;
+  font-variant-numeric: tabular-nums;
 }
 
 .cell-uri {
@@ -429,6 +430,18 @@ a:hover {
   border-color: var(--md-outline);
 }
 
+.select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 38px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--md-on-surface-variant) 50%),
+    linear-gradient(135deg, var(--md-on-surface-variant) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
 .textarea {
   height: auto;
   padding: var(--sp-3) var(--sp-4);
@@ -472,7 +485,8 @@ a:hover {
 /* ---------------- 提示 ---------------- */
 .alert {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--sp-3);
   padding: var(--sp-3) var(--sp-4);
   border-radius: var(--radius-lg);
@@ -480,6 +494,116 @@ a:hover {
   font-weight: var(--fw-medium);
   margin-bottom: var(--sp-5);
   border: none;
+}
+
+.alert-dismiss {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: currentColor;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.7;
+  transition: opacity var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+.alert-dismiss:hover {
+  opacity: 1;
+  background: rgba(0, 0, 0, 0.08);
+}
+
+/* 行内代码与复制按钮 */
+code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  padding: 2px 6px;
+  border-radius: var(--radius-xs);
+  background: var(--md-surface-container);
+  color: var(--md-on-surface);
+}
+
+.copy-row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.btn-chip {
+  height: 28px;
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-caption1);
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--radius-pill);
+  background: var(--md-surface-container-low);
+  color: var(--md-on-surface-variant);
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: var(--fw-medium);
+  transition: background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.btn-chip:hover {
+  background: var(--md-surface-container-high);
+  color: var(--md-on-surface);
+}
+
+.btn-chip.is-copied {
+  background: var(--ok-bg);
+  border-color: transparent;
+  color: var(--ok-ink);
+}
+
+/* 密码显隐切换 */
+.input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.input-wrap .input {
+  padding-right: 48px;
+}
+
+.pwd-toggle {
+  position: absolute;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--md-on-surface-variant);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.pwd-toggle:hover {
+  background: var(--md-surface-container-high);
+  color: var(--md-on-surface);
+}
+
+.pwd-toggle svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+button[aria-busy='true'] {
+  opacity: 0.72;
+  cursor: progress;
 }
 
 .alert-ok {
@@ -500,7 +624,7 @@ a:hover {
 }
 
 .footer {
-  padding: var(--sp-6);
+  padding: var(--sp-6) var(--sp-6) max(var(--sp-6), env(safe-area-inset-bottom));
   text-align: center;
   font-size: var(--fs-caption1);
   color: var(--label-tertiary);
@@ -550,33 +674,249 @@ a:hover {
   min-width: 124px;
 }
 
-@media (max-width: 720px) {
+.filter-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+/* ---------------- 平板适配 (<= 1024px) ---------------- */
+@media (max-width: 1024px) {
   .topbar {
     gap: var(--sp-3);
     padding: 0 var(--sp-4);
   }
 
-  .brand-sub,
-  .topbar-user .user-name {
+  .brand-sub {
     display: none;
   }
 
-  .nav {
-    overflow-x: auto;
-    max-width: 100%;
-  }
-
   .nav-link {
-    padding: 6px var(--sp-3);
-    white-space: nowrap;
+    padding: 7px var(--sp-3);
   }
 
   .main {
-    padding: var(--sp-5) var(--sp-4) var(--sp-8);
+    padding: var(--sp-6) var(--sp-4) var(--sp-8);
+  }
+}
+
+/* ---------------- 手机 / 小平板适配 (<= 760px) ---------------- */
+@media (max-width: 760px) {
+  /* 两行顶栏：第一行品牌 + 账号退出，第二行全宽可滚动胶囊导航 */
+  .topbar {
+    flex-wrap: wrap;
+    height: auto;
+    padding: var(--sp-3) var(--sp-4) var(--sp-2);
+    gap: var(--sp-2);
+  }
+
+  .topbar-user {
+    margin-left: auto;
+    padding-left: 0;
+    border-left: none;
+    gap: var(--sp-2);
+  }
+
+  .topbar-user .user-name {
+    max-width: 100px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--fs-footnote);
+  }
+
+  .nav {
+    order: 3;
+    width: 100%;
+    margin-left: 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    justify-content: flex-start;
+  }
+
+  .nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-link {
+    flex: 1 0 auto;
+    text-align: center;
+    padding: 8px var(--sp-4);
+    min-height: 38px;
+    white-space: nowrap;
   }
 
   .page-head {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .page-head > .btn {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .page-title {
+    font-size: var(--fs-title2);
+  }
+
+  /* >= 16px 防止 iOS Safari 聚焦自动放大 */
+  .input,
+  .select,
+  .textarea {
+    font-size: 16px;
+  }
+
+  .card-head,
+  .card-body {
+    padding: var(--sp-4);
+  }
+
+  .form-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .form-actions .btn {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .pager {
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+}
+
+/* ---------------- 手机端表格转卡片 (<= 680px) ---------------- */
+@media (max-width: 680px) {
+  .filter-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--sp-2);
+  }
+
+  .filter-input {
+    grid-column: 1 / -1;
+    width: 100%;
+    max-width: none;
+    height: 42px;
+  }
+
+  .filter-select {
+    width: 100%;
+    height: 42px;
+  }
+
+  .filter-bar .btn {
+    width: 100%;
+    height: 42px;
+  }
+
+  .filter-bar-audit .filter-input {
+    grid-column: span 1;
+  }
+
+  .filter-bar-audit .filter-select {
+    grid-column: 1 / -1;
+  }
+
+  .filter-actions {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .filter-actions > * {
+    flex: 1;
+  }
+
+  /* 隐藏桌面表头，将每行转为清晰的 M3 色调卡片 */
+  .table-wrap {
+    overflow-x: visible;
+  }
+
+  .table-responsive thead {
+    display: none;
+  }
+
+  .table-responsive,
+  .table-responsive tbody,
+  .table-responsive tr,
+  .table-responsive td {
+    display: block;
+    width: 100%;
+  }
+
+  .table-responsive tr {
+    padding: var(--sp-4);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .table-responsive tbody tr:last-child {
+    border-bottom: none;
+  }
+
+  .table-responsive tbody tr:hover {
+    background: transparent;
+  }
+
+  .table-responsive td {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    padding: 6px 0;
+    border-bottom: none;
+    text-align: right;
+    word-break: break-word;
+  }
+
+  .table-responsive td::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    font-size: var(--fs-caption1);
+    font-weight: var(--fw-medium);
+    color: var(--label-tertiary);
+    text-align: left;
+    padding-top: 2px;
+  }
+
+  .table-responsive td.cell-actions {
+    width: 100%;
+    display: block;
+    padding-top: var(--sp-3);
+    margin-top: var(--sp-2);
+    border-top: 1px dashed var(--line);
+  }
+
+  .table-responsive td.cell-actions::before {
+    content: none;
+  }
+
+  .table-responsive .cell-uri {
+    max-width: none;
+    min-width: 0;
+  }
+
+  .table-responsive .copy-row {
+    justify-content: flex-end;
+  }
+
+  .table-responsive .row-actions {
+    justify-content: stretch;
+  }
+
+  .table-responsive .row-actions > .btn,
+  .table-responsive .row-actions > form {
+    flex: 1;
+  }
+
+  .table-responsive .row-actions > form > .btn {
+    width: 100%;
+  }
+
+  .table-responsive .btn {
+    min-height: 40px;
   }
 }

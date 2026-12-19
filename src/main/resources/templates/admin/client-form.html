@@ -47,9 +47,17 @@
 					<div class="field">
 						<label class="field-label" for="clientSecret"
 							th:text="${client == null} ? 'Client Secret' : '重置 Client Secret（留空不修改）'">Client Secret</label>
-						<input class="input" id="clientSecret" name="clientSecret" type="password"
-							th:required="${client == null}" autocomplete="new-password"
-							placeholder="建议用随机长串，子系统中通过环境变量注入" />
+						<div class="input-wrap">
+							<input class="input" id="clientSecret" name="clientSecret" type="password"
+								th:required="${client == null}" autocomplete="new-password"
+								placeholder="建议用随机长串，子系统中通过环境变量注入" />
+							<button type="button" class="pwd-toggle" data-toggle-password="clientSecret"
+								aria-label="显示密钥" aria-pressed="false">
+								<svg viewBox="0 0 24 24" aria-hidden="true">
+									<path d="M12 5C6.5 5 2 9.2 1 12c1 2.8 5.5 7 11 7s10-4.2 11-7c-1-2.8-5.5-7-11-7zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" />
+								</svg>
+							</button>
+						</div>
 						<p class="field-hint" th:if="${client != null}">
 							库里存的是哈希，无法回显原文。留空表示沿用原密钥。
 						</p>
