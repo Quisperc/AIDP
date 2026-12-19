@@ -27,7 +27,7 @@ public class AdminAuditLog {
 	/** 该动作的上下文，如 "role=ROLE_ADMIN, enabled=true" */
 	private String detail;
 
-	/** 来源 IP，取 X-Forwarded-For 首个地址，取不到则用 remoteAddr */
+	/** 来源 IP（经 ClientIpResolver 解析：优先 remoteAddr，回环/私网代理时回退单值 X-Real-IP） */
 	private String ip;
 
 	private Instant createdAt;

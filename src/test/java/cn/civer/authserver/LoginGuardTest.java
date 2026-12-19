@@ -97,26 +97,66 @@ class LoginGuardTest {
 
 		// 管理员用正确密码仍然能登录（落到 / 或保存的请求上），不会被 ?blocked 拦下
 		mockMvc.perform(post("/login").with(csrf())
-						.header("X-Forwarded-For", "198.51.100.10")
+						.with(req -> {
+							req.setRemoteAddr("198.51.100.10");
+							return req;
+						})
 						.param("username", "guard-admin")
 						.param("password", PASSWORD))
 				.andExpect(status().is3xxRedirection());
 	}
 
 	@Test
-	@DisplayName("同一 IP 连续失败达到 IP 阈值后被临时拦截")
-	void ipRateLimitBlocksExcessiveAttempts() throws Exception {
+	@DisplayName("同一来源 IP 伪造不同 X-Forwarded-For 不能绕过 IP 限流")
+	void spoofedForwardedForCannotBypassIpRateLimit() throws Exception {
 		for (int i = 0; i < 10; i++) {
+			String spoofedIp = "198.51.100." + (i + 20);
 			mockMvc.perform(post("/login").with(csrf())
-							.header("X-Forwarded-For", "203.0.113.55")
+							.with(req -> {
+								req.setRemoteAddr("203.0.113.55");
+								return req;
+							})
+							.header("X-Forwarded-For", spoofedIp)
 							.param("username", "no-such-user-" + i)
 							.param("password", "wrong-password"))
 					.andExpect(status().is3xxRedirection());
 		}
 
 		mockMvc.perform(post("/login").with(csrf())
-						.header("X-Forwarded-For", "203.0.113.55")
+						.with(req -> {
+							req.setRemoteAddr("203.0.113.55");
+							return req;
+						})
+						.header("X-Forwarded-For", "198.51.100.250")
+						.header("X-Real-IP", "198.51.100.251")
 						.param("username", "another-user")
+						.param("password", "wrong-password"))
+				.andExpect(status().is3xxRedirection())
+				.andExpect(redirectedUrl("/login?blocked"));
+	}
+
+	@Test
+	@DisplayName("回环代理场景下读取反代覆写的单值 X-Real-IP 进行 IP 限流")
+	void loopbackProxyUsesXRealIpForRateLimit() throws Exception {
+		for (int i = 0; i < 10; i++) {
+			mockMvc.perform(post("/login").with(csrf())
+							.with(req -> {
+								req.setRemoteAddr("127.0.0.1");
+								return req;
+							})
+							.header("X-Real-IP", "203.0.113.88")
+							.param("username", "proxy-victim-" + i)
+							.param("password", "wrong-password"))
+					.andExpect(status().is3xxRedirection());
+		}
+
+		mockMvc.perform(post("/login").with(csrf())
+						.with(req -> {
+							req.setRemoteAddr("127.0.0.1");
+							return req;
+						})
+						.header("X-Real-IP", "203.0.113.88")
+						.param("username", "proxy-victim-next")
 						.param("password", "wrong-password"))
 				.andExpect(status().is3xxRedirection())
 				.andExpect(redirectedUrl("/login?blocked"));

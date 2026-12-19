@@ -228,11 +228,14 @@ server {
 
         # 应用侧 forward-headers-strategy=native，靠这几个头还原对外地址；
         # 缺 X-Forwarded-Proto 会让 issuer / 跳转退回 http 或内网地址。
+        # 单层反代必须覆写 X-Real-IP 与 X-Forwarded-For 为 $remote_addr（不要用 $proxy_add_x_forwarded_for），
+        # 防止客户端伪造请求头绕过 IP 限流与污染审计来源。
         proxy_set_header Host              $host;
         proxy_set_header X-Forwarded-Host  $host;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header X-Forwarded-Port  $server_port;
-        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $remote_addr;
 
         proxy_read_timeout 60s;
     }
