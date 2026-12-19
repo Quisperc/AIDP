@@ -24,8 +24,7 @@ spring:
   sql:
     init:
       mode: never
-  # 显式锁定单机缓存：classpath 里有 Redis 时 Spring Boot 的自动推断会选
-  # RedisCacheManager，而测试环境没有 Redis 服务，缓存读写会落空。
+  # 显式锁定单机限流存储：避免受外部 CACHE_TYPE 环境变量影响去连接 Redis。
   cache:
     type: simple
   # 会话由上面的 spring.autoconfigure.exclude 关闭。Boot 4 已移除

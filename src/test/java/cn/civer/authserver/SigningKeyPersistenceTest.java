@@ -139,6 +139,17 @@ class SigningKeyPersistenceTest {
 		TokenConfig afterExpiry = new TokenConfig(isolatedStore, userRepository);
 		List<JWK> jwksAfterExpiry = allKeys(afterExpiry.jwkSource());
 		assertThat(jwksAfterExpiry).extracting(JWK::getKeyID).containsExactly(newKid);
+
+		// 模拟定时清理删除最初的 primary 行后再次重启加载：不应创建第二条 ACTIVE 密钥
+		jdbcTemplate.update("DELETE FROM oauth2_signing_key WHERE status = 'VERIFY_ONLY' AND key_id = ?", oldKid);
+		List<SigningKeyStore.StoredKey> reloaded = new SigningKeyStore(jdbcTemplate, "primary")
+				.loadActiveAndVerifyKeys();
+		assertThat(reloaded).hasSize(1);
+		assertThat(reloaded.get(0).keyId()).isEqualTo(newKid);
+		assertThat(reloaded.get(0).isActive()).isTrue();
+		Integer activeCount = jdbcTemplate.queryForObject(
+				"SELECT COUNT(*) FROM oauth2_signing_key WHERE status = 'ACTIVE'", Integer.class);
+		assertEquals(1, activeCount, "清理旧 primary 后重新初始化仍应仅有一条 ACTIVE 密钥");
 	}
 
 	private static String firstKeyId(JWKSource<SecurityContext> source) throws Exception {

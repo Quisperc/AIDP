@@ -40,9 +40,6 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service
 public class LoginAttemptService {
 
-	/** 兼容保留的缓存名常量 */
-	public static final String CACHE_NAME = "loginAttempts";
-
 	public static final int MAX_LOCAL_ENTRIES = 10_000;
 
 	private static final Logger log = LoggerFactory.getLogger(LoginAttemptService.class);

@@ -88,10 +88,19 @@ public class SigningKeyStore {
 	}
 
 	/**
-	 * 读取或创建主签名密钥（按 recordId，默认 "primary"）。
-	 * 并发启动时靠主键冲突让后到者回读已有记录。
+	 * 内部初始空库引导：仅在库中没有任何 ACTIVE 密钥时，按 recordId 创建主签名密钥。
+	 *
+	 * 收缩为 private 并先校验是否存在任意 ACTIVE 行：防止轮换且过期 primary 行被清理后，
+	 * 外部误调或重入引导逻辑插入第二条 ACTIVE 密钥。
 	 */
-	public SigningKey loadOrCreate() {
+	private SigningKey loadOrCreate() {
+		List<StoredKey> active = queryActiveAndVerifyKeys(Instant.now()).stream()
+				.filter(StoredKey::isActive)
+				.toList();
+		if (!active.isEmpty()) {
+			StoredKey current = active.get(0);
+			return new SigningKey(current.keyId(), current.keyPair());
+		}
 		Row existing = findById(recordId);
 		if (existing != null) {
 			StoredKey stored = existing.toStoredKey(true);

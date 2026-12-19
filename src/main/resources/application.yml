@@ -68,11 +68,9 @@ spring:
         # 由 Redis 侧统一设 notify-keyspace-events=Egx（当前线上已满足）。
         configure-action: none
   cache:
-    # simple（单机进程内）/ redis（多实例共享登录失败计数）。生产由 CACHE_TYPE=redis 覆盖。
+    # simple（单机进程内有界 Map）/ redis（Redis Lua 原子计数 + TTL，多实例共享）。生产由 CACHE_TYPE=redis 覆盖。
+    # 已移除 spring-boot-starter-cache 与 CacheConfig，保留此键仅用于兼容既有 CACHE_TYPE 环境变量。
     type: ${CACHE_TYPE:simple}
-    # simple 类型只创建这里列出的缓存，漏写等于该缓存不存在（代码里会退化为「跳过」）：
-    # loginAttempts = 登录失败计数
-    cache-names: loginAttempts
   data:
     redis:
       host: ${REDIS_HOST:localhost}
