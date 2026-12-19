@@ -125,4 +125,29 @@ class ClientRegistrationTest {
 		assertEquals(15L, summary.accessTokenTtlMinutes());
 		assertTrue(summary.enableClientCredentials());
 	}
+
+	@Test
+	@Transactional
+	@DisplayName("纯 client_credentials 客户端可免填 redirect_uri，仅注册 client_credentials 授权模式")
+	void pureClientCredentialsDoesNotRequireRedirectUri() {
+		clientService.register(new ClientDto("pure-m2m-svc", "secret",
+				"", null, "纯后端服务", true, false, 10, true));
+
+		RegisteredClient saved = registeredClientRepository.findByClientId("pure-m2m-svc");
+		assertEquals(Set.of(AuthorizationGrantType.CLIENT_CREDENTIALS), saved.getAuthorizationGrantTypes());
+		assertTrue(saved.getRedirectUris().isEmpty());
+
+		// 编辑重命名且不填 redirect_uri 时仍保持纯 M2M
+		clientService.update("pure-m2m-svc", new ClientDto("pure-m2m-svc", null,
+				null, null, "纯后端服务-v2", null, null, null, null));
+		RegisteredClient updated = registeredClientRepository.findByClientId("pure-m2m-svc");
+		assertEquals("纯后端服务-v2", updated.getClientName());
+		assertEquals(Set.of(AuthorizationGrantType.CLIENT_CREDENTIALS), updated.getAuthorizationGrantTypes());
+
+		// 未启用 client_credentials 时依然强校验 redirect_uri
+		org.junit.jupiter.api.Assertions.assertThrows(
+				cn.civer.authserver.exception.BusinessException.class,
+				() -> clientService.register(new ClientDto("missing-redirect", "secret",
+						"", null, "普通应用", true, true, null, false)));
+	}
 }

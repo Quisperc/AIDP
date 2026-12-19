@@ -60,7 +60,7 @@
 						<textarea class="textarea" id="redirectUri" name="redirectUri" rows="3"
 							placeholder="https://app.example.com/login/oauth2/code/oidc-client"
 							th:text="${client != null ? client.redirectUri : form?.redirectUri}"></textarea>
-						<p class="field-hint">多个地址用英文逗号分隔；同一客户端可配置多条回调（如不同环境或不同回调参数）。</p>
+						<p class="field-hint">多个地址用英文逗号分隔；同一客户端可配置多条回调（如不同环境或不同回调参数）。启用 client_credentials 的纯 M2M 后端服务可留空。</p>
 					</div>
 
 					<div class="field">

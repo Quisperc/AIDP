@@ -78,18 +78,19 @@ public class ClientService {
 		if (registeredClientRepository.findByClientId(dto.clientId()) != null) {
 			throw BusinessException.conflict("Client ID 已被使用: " + dto.clientId());
 		}
-		List<String> redirectUris = parseRedirectUris(dto.redirectUri());
-		if (redirectUris.isEmpty()) {
-			throw BusinessException.badRequest("至少需要一个 redirect_uri。");
-		}
-
 		boolean requirePkce = dto.requirePkce() == null || dto.requirePkce();
 		boolean requireConsent = dto.requireConsent() == null || dto.requireConsent();
 		boolean enableClientCredentials = Boolean.TRUE.equals(dto.enableClientCredentials());
+		List<String> redirectUris = parseRedirectUris(dto.redirectUri());
+		if (redirectUris.isEmpty() && !enableClientCredentials) {
+			throw BusinessException.badRequest("至少需要一个 redirect_uri（或启用 client_credentials 供纯 M2M 服务使用）。");
+		}
+		boolean includeAuthCodeGrants = !redirectUris.isEmpty();
 		Duration tokenTtl = resolveTtl(dto.accessTokenTtlMinutes(), accessTokenTtl);
 
 		RegisteredClient.Builder builder = baseBuilder(UUID.randomUUID().toString(), dto.clientId(),
-				passwordEncoder.encode(dto.clientSecret()), displayName(dto), enableClientCredentials)
+				passwordEncoder.encode(dto.clientSecret()), displayName(dto),
+				includeAuthCodeGrants, enableClientCredentials)
 				.clientSettings(clientSettings(requirePkce, requireConsent))
 				.tokenSettings(tokenSettings(tokenTtl));
 		redirectUris.forEach(builder::redirectUri);
@@ -108,13 +109,6 @@ public class ClientService {
 		if (existing == null) {
 			throw BusinessException.notFound("客户端不存在: " + clientId);
 		}
-		List<String> redirectUris = parseRedirectUris(dto.redirectUri());
-		if (redirectUris.isEmpty()) {
-			if (existing.getRedirectUris() == null || existing.getRedirectUris().isEmpty()) {
-				throw BusinessException.badRequest("至少需要一个 redirect_uri。");
-			}
-			redirectUris = existing.getRedirectUris().stream().toList();
-		}
 		boolean pkce = dto.requirePkce() != null
 				? dto.requirePkce()
 				: existing.getClientSettings().isRequireProofKey();
@@ -124,6 +118,15 @@ public class ClientService {
 		boolean enableClientCredentials = dto.enableClientCredentials() != null
 				? dto.enableClientCredentials()
 				: existing.getAuthorizationGrantTypes().contains(AuthorizationGrantType.CLIENT_CREDENTIALS);
+		List<String> redirectUris = parseRedirectUris(dto.redirectUri());
+		if (redirectUris.isEmpty()) {
+			if (existing.getRedirectUris() != null && !existing.getRedirectUris().isEmpty()) {
+				redirectUris = existing.getRedirectUris().stream().toList();
+			} else if (!enableClientCredentials) {
+				throw BusinessException.badRequest("至少需要一个 redirect_uri（或启用 client_credentials 供纯 M2M 服务使用）。");
+			}
+		}
+		boolean includeAuthCodeGrants = !redirectUris.isEmpty();
 		Duration existingTtl = existing.getTokenSettings().getAccessTokenTimeToLive();
 		Duration tokenTtl = resolveTtl(dto.accessTokenTtlMinutes(), existingTtl != null ? existingTtl : accessTokenTtl);
 
@@ -133,7 +136,7 @@ public class ClientService {
 		String name = StringUtils.hasText(dto.clientName()) ? dto.clientName() : existing.getClientName();
 
 		RegisteredClient.Builder builder = baseBuilder(existing.getId(), existing.getClientId(), secret, name,
-				enableClientCredentials)
+				includeAuthCodeGrants, enableClientCredentials)
 				.clientSettings(clientSettings(pkce, consent))
 				.tokenSettings(tokenSettings(tokenTtl));
 		redirectUris.forEach(builder::redirectUri);
@@ -160,18 +163,20 @@ public class ClientService {
 	}
 
 	private RegisteredClient.Builder baseBuilder(String id, String clientId, String clientSecret, String clientName,
-			boolean enableClientCredentials) {
+			boolean includeAuthCodeGrants, boolean enableClientCredentials) {
 		RegisteredClient.Builder builder = RegisteredClient.withId(id)
 				.clientId(clientId)
 				.clientSecret(clientSecret)
 				.clientName(clientName)
 				.clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
 				.clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_POST)
-				.authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
-				.authorizationGrantType(AuthorizationGrantType.REFRESH_TOKEN)
 				.scope(OidcScopes.OPENID)
 				.scope(OidcScopes.PROFILE)
 				.scope(OidcScopes.EMAIL);
+		if (includeAuthCodeGrants) {
+			builder.authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
+					.authorizationGrantType(AuthorizationGrantType.REFRESH_TOKEN);
+		}
 		if (enableClientCredentials) {
 			builder.authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS);
 		}
