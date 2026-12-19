@@ -22,13 +22,14 @@
 				<span>统一身份认证</span>
 			</div>
 
-			<div class="error-icon" aria-hidden="true">
-				<svg viewBox="0 0 24 24">
-					<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" />
-				</svg>
+			<div class="status-head">
+				<div class="error-icon" aria-hidden="true">
+					<svg viewBox="0 0 24 24">
+						<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" />
+					</svg>
+				</div>
+				<h1 class="auth-title">出错了</h1>
 			</div>
-
-			<h1 class="auth-title">出错了</h1>
 			<div class="status-badge">
 				<span th:text="${status} + ' ' + ${statusText}">400 Bad Request</span>
 			</div>

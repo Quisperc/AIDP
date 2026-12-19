@@ -23,9 +23,16 @@
 			<main class="ws-body is-scroll">
 				<div th:replace="~{fragments/admin :: alerts}"></div>
 
-				<div class="bento-account">
+				<!-- 手机端紧凑子页签（PC/平板横竖屏直接显示完整双栏 Bento） -->
+				<div class="account-subtabs" role="tablist" aria-label="账号设置分区">
+					<button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-account-tab-btn="overview">概览</button>
+					<button type="button" class="tab-btn" role="tab" aria-selected="false" data-account-tab-btn="profile">资料</button>
+					<button type="button" class="tab-btn" role="tab" aria-selected="false" data-account-tab-btn="security">安全</button>
+				</div>
+
+				<div class="bento-account" id="accountBento" data-active-tab="overview">
 					<!-- 左：身份概览卡片 -->
-					<section class="panel" style="align-self:start;">
+					<section class="panel" data-account-panel="overview">
 						<div class="profile-hero">
 							<span class="profile-avatar" aria-hidden="true"
 								th:text="${#strings.isEmpty(displayName) ? 'U' : #strings.substring(displayName, 0, 1)}">A</span>
@@ -55,51 +62,58 @@
 						</div>
 					</section>
 
-					<!-- 右：基本资料 + 安全操作入口（点击弹窗） -->
-					<section class="panel" style="align-self:start;">
-						<div class="panel-head">
-							<h2 class="panel-title">基本资料</h2>
-							<span class="ws-sub" style="display:inline;">修改资料不会触发登出</span>
-						</div>
-						<div class="panel-body">
-							<form th:action="@{/account/profile}" method="post">
-								<div class="form-grid-2">
-									<div class="field">
-										<label class="field-label" for="email">邮箱</label>
-										<input class="input" id="email" name="email" type="email"
-											th:value="${account.email}" placeholder="name@example.com" />
-										<p class="field-hint">自助修改会标记为「未验证」。</p>
+					<!-- 右：基本资料 + 安全操作（手机端拆分为独立子页签） -->
+					<div class="bento-account-right">
+						<section class="panel" data-account-panel="profile">
+							<div class="panel-head">
+								<h2 class="panel-title">基本资料</h2>
+								<span class="ws-sub" style="display:inline;">修改资料不会触发登出</span>
+							</div>
+							<div class="panel-body">
+								<form th:action="@{/account/profile}" method="post">
+									<div class="form-grid-2">
+										<div class="field">
+											<label class="field-label" for="email">邮箱</label>
+											<input class="input" id="email" name="email" type="email"
+												th:value="${account.email}" placeholder="name@example.com" />
+											<p class="field-hint">自助修改会标记为「未验证」。</p>
+										</div>
+										<div class="field">
+											<label class="field-label" for="nickname">昵称</label>
+											<input class="input" id="nickname" name="nickname" type="text"
+												th:value="${account.nickname}" th:placeholder="${account.username}" />
+											<p class="field-hint">留空则显示登录名。</p>
+										</div>
 									</div>
-									<div class="field">
-										<label class="field-label" for="nickname">昵称</label>
-										<input class="input" id="nickname" name="nickname" type="text"
-											th:value="${account.nickname}" th:placeholder="${account.username}" />
-										<p class="field-hint">留空则显示登录名。</p>
+									<div class="form-actions">
+										<button type="submit" class="btn btn-primary">保存资料</button>
 									</div>
-								</div>
-								<div class="form-actions">
-									<button type="submit" class="btn btn-primary">保存资料</button>
-								</div>
-							</form>
-						</div>
+								</form>
+							</div>
+						</section>
 
-						<div class="action-list">
-							<div class="action-row">
-								<div>
-									<div class="action-row-title">登录密码</div>
-									<div class="action-row-desc">修改后会吊销全部已签发令牌与在线会话，需重新登录。</div>
-								</div>
-								<button type="button" class="btn btn-sm" data-open-modal="passwordModal">修改密码</button>
+						<section class="panel" data-account-panel="security">
+							<div class="panel-head">
+								<h2 class="panel-title">登录与安全</h2>
 							</div>
-							<div class="action-row">
-								<div>
-									<div class="action-row-title">登录名</div>
-									<div class="action-row-desc">仅改变登录名，主体标识（sub）保持不变；修改后需重登。</div>
+							<div class="action-list">
+								<div class="action-row" style="border-top:none;">
+									<div>
+										<div class="action-row-title">登录密码</div>
+										<div class="action-row-desc">修改后会吊销全部已签发令牌与在线会话，需重新登录。</div>
+									</div>
+									<button type="button" class="btn btn-sm" data-open-modal="passwordModal">修改密码</button>
 								</div>
-								<button type="button" class="btn btn-sm" data-open-modal="usernameModal">修改登录名</button>
+								<div class="action-row">
+									<div>
+										<div class="action-row-title">登录名</div>
+										<div class="action-row-desc">仅改变登录名，主体标识（sub）保持不变；修改后需重登。</div>
+									</div>
+									<button type="button" class="btn btn-sm" data-open-modal="usernameModal">修改登录名</button>
+								</div>
 							</div>
-						</div>
-					</section>
+						</section>
+					</div>
 				</div>
 			</main>
 		</div>

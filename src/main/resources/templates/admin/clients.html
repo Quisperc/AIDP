@@ -53,7 +53,7 @@
 							<tbody>
 								<tr th:each="c : ${clients}">
 									<td data-label="Client ID">
-										<span class="copy-row">
+										<span class="copy-row copy-row-inline">
 											<span class="cell-mono cell-ellipsis" th:text="${c.clientId}" th:attr="title=${c.clientId}">client-id</span>
 											<button type="button" class="btn-chip" th:attr="data-copy=${c.clientId}">复制</button>
 										</span>

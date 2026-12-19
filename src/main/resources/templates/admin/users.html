@@ -39,7 +39,7 @@
 
 						<span class="toolbar-sep" aria-hidden="true"></span>
 
-						<div class="chip-scroll">
+						<div class="desktop-filters">
 							<div class="seg-filter" role="group" aria-label="按角色筛选">
 								<a th:classappend="${#strings.isEmpty(role)} ? 'is-active'"
 									th:href="@{/admin/users(q=${#strings.isEmpty(q) ? null : q}, enabled=${#strings.isEmpty(enabled) ? null : enabled})}">全部角色</a>
@@ -59,8 +59,46 @@
 							</div>
 						</div>
 
+						<!-- 平板竖屏与手机：收起平铺筛选项至单个筛选浮层 -->
+						<div class="popover-wrap mobile-filter-wrap">
+							<button type="button" class="btn btn-sm" data-popover-toggle="usersFilterPopover" aria-expanded="false"
+								th:with="cnt=${(#strings.isEmpty(role) ? 0 : 1) + (#strings.isEmpty(enabled) ? 0 : 1)}">
+								<span>筛选</span>
+								<span class="filter-badge" th:if="${cnt > 0}" th:text="${cnt}">1</span>
+								<span class="chip-caret" aria-hidden="true">▾</span>
+							</button>
+							<div class="popover popover-right popover-filter" id="usersFilterPopover">
+								<div class="popover-section" style="margin-top:0;padding-top:0;border-top:none;">
+									<div class="popover-title" style="padding-left:0;">角色</div>
+									<div class="seg-filter" role="group" aria-label="按角色筛选">
+										<a th:classappend="${#strings.isEmpty(role)} ? 'is-active'"
+											th:href="@{/admin/users(q=${#strings.isEmpty(q) ? null : q}, enabled=${#strings.isEmpty(enabled) ? null : enabled})}">全部</a>
+										<a th:classappend="${role == 'ROLE_ADMIN'} ? 'is-active'"
+											th:href="@{/admin/users(q=${#strings.isEmpty(q) ? null : q}, role='ROLE_ADMIN', enabled=${#strings.isEmpty(enabled) ? null : enabled})}">管理员</a>
+										<a th:classappend="${role == 'ROLE_USER'} ? 'is-active'"
+											th:href="@{/admin/users(q=${#strings.isEmpty(q) ? null : q}, role='ROLE_USER', enabled=${#strings.isEmpty(enabled) ? null : enabled})}">普通用户</a>
+									</div>
+								</div>
+								<div class="popover-section">
+									<div class="popover-title" style="padding-left:0;">账号状态</div>
+									<div class="seg-filter" role="group" aria-label="按状态筛选">
+										<a th:classappend="${#strings.isEmpty(enabled)} ? 'is-active'"
+											th:href="@{/admin/users(q=${#strings.isEmpty(q) ? null : q}, role=${#strings.isEmpty(role) ? null : role})}">全部</a>
+										<a th:classappend="${enabled == 'true'} ? 'is-active'"
+											th:href="@{/admin/users(q=${#strings.isEmpty(q) ? null : q}, role=${#strings.isEmpty(role) ? null : role}, enabled='true')}">已启用</a>
+										<a th:classappend="${enabled == 'false'} ? 'is-active'"
+											th:href="@{/admin/users(q=${#strings.isEmpty(q) ? null : q}, role=${#strings.isEmpty(role) ? null : role}, enabled='false')}">已停用</a>
+									</div>
+								</div>
+								<div class="popover-foot">
+									<a class="btn btn-sm" th:href="@{/admin/users}">重置全部</a>
+									<button type="button" class="btn btn-sm btn-primary" data-close-modal>完成</button>
+								</div>
+							</div>
+						</div>
+
 						<span class="toolbar-spacer"></span>
-						<a class="btn btn-sm" th:if="${!#strings.isEmpty(q) or !#strings.isEmpty(role) or !#strings.isEmpty(enabled)}"
+						<a class="btn btn-sm desktop-filters" th:if="${!#strings.isEmpty(q) or !#strings.isEmpty(role) or !#strings.isEmpty(enabled)}"
 							th:href="@{/admin/users}">重置</a>
 					</div>
 

@@ -21,56 +21,99 @@
 			<main class="ws-body">
 				<div class="panel panel-fill">
 					<div class="toolbar">
-						<form class="search-box is-compact" th:action="@{/admin/audit}" method="get">
-							<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-							<input class="search-input" type="search" name="actor" th:value="${actor}"
-								placeholder="操作者（回车）" aria-label="操作者" />
+						<form class="audit-search-form" th:action="@{/admin/audit}" method="get">
+							<div class="search-box is-compact">
+								<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+								<input class="search-input" type="search" name="actor" th:value="${actor}"
+									placeholder="操作者（回车）" aria-label="操作者" />
+							</div>
+							<div class="search-box is-compact audit-target-inline">
+								<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+								<input class="search-input" type="search" name="target" th:value="${target}"
+									placeholder="操作对象（回车）" aria-label="操作对象" />
+							</div>
 							<input type="hidden" name="action" th:if="${!#strings.isEmpty(action)}" th:value="${action}" />
-							<input type="hidden" name="target" th:if="${!#strings.isEmpty(target)}" th:value="${target}" />
-						</form>
-
-						<form class="search-box is-compact" th:action="@{/admin/audit}" method="get">
-							<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-							<input class="search-input" type="search" name="target" th:value="${target}"
-								placeholder="操作对象（回车）" aria-label="操作对象" />
-							<input type="hidden" name="actor" th:if="${!#strings.isEmpty(actor)}" th:value="${actor}" />
-							<input type="hidden" name="action" th:if="${!#strings.isEmpty(action)}" th:value="${action}" />
+							<button type="submit" hidden aria-hidden="true">搜索</button>
 						</form>
 
 						<span class="toolbar-sep" aria-hidden="true"></span>
 
-						<div class="chip-scroll">
-							<a class="chip" th:classappend="${#strings.isEmpty(action)} ? 'is-active'"
-								th:href="@{/admin/audit(actor=${#strings.isEmpty(actor) ? null : actor}, target=${#strings.isEmpty(target) ? null : target})}">全部</a>
-							<a class="chip" th:classappend="${action == 'LOGIN_BLOCKED'} ? 'is-active'"
-								th:href="@{/admin/audit(actor=${#strings.isEmpty(actor) ? null : actor}, action='LOGIN_BLOCKED', target=${#strings.isEmpty(target) ? null : target})}">登录限流</a>
-							<a class="chip" th:classappend="${action == 'USER_DISABLE'} ? 'is-active'"
-								th:href="@{/admin/audit(actor=${#strings.isEmpty(actor) ? null : actor}, action='USER_DISABLE', target=${#strings.isEmpty(target) ? null : target})}">停用用户</a>
-							<a class="chip" th:classappend="${action == 'SIGNING_KEY_ROTATE'} ? 'is-active'"
-								th:href="@{/admin/audit(actor=${#strings.isEmpty(actor) ? null : actor}, action='SIGNING_KEY_ROTATE', target=${#strings.isEmpty(target) ? null : target})}">轮换密钥</a>
-						</div>
+						<div class="desktop-filters">
+							<div class="chip-scroll audit-quick-chips">
+								<a class="chip" th:classappend="${#strings.isEmpty(action)} ? 'is-active'"
+									th:href="@{/admin/audit(actor=${#strings.isEmpty(actor) ? null : actor}, target=${#strings.isEmpty(target) ? null : target})}">全部</a>
+								<a class="chip" th:classappend="${action == 'LOGIN_BLOCKED'} ? 'is-active'"
+									th:href="@{/admin/audit(actor=${#strings.isEmpty(actor) ? null : actor}, action='LOGIN_BLOCKED', target=${#strings.isEmpty(target) ? null : target})}">登录限流</a>
+								<a class="chip" th:classappend="${action == 'USER_DISABLE'} ? 'is-active'"
+									th:href="@{/admin/audit(actor=${#strings.isEmpty(actor) ? null : actor}, action='USER_DISABLE', target=${#strings.isEmpty(target) ? null : target})}">停用用户</a>
+								<a class="chip" th:classappend="${action == 'SIGNING_KEY_ROTATE'} ? 'is-active'"
+									th:href="@{/admin/audit(actor=${#strings.isEmpty(actor) ? null : actor}, action='SIGNING_KEY_ROTATE', target=${#strings.isEmpty(target) ? null : target})}">轮换密钥</a>
+							</div>
 
-						<div class="popover-wrap">
-							<button type="button" class="chip" data-popover-toggle="actionPopover" aria-expanded="false"
-								th:classappend="${!#strings.isEmpty(action) and action != 'LOGIN_BLOCKED' and action != 'USER_DISABLE' and action != 'SIGNING_KEY_ROTATE'} ? 'is-active'">
-								<span>更多动作</span>
-								<span class="chip-caret" aria-hidden="true">▾</span>
-							</button>
-							<div class="popover" id="actionPopover" role="menu">
-								<div class="popover-title">选择动作类型</div>
-								<div class="popover-grid">
-									<a class="popover-option" th:classappend="${#strings.isEmpty(action)} ? 'is-active'"
-										th:href="@{/admin/audit(actor=${#strings.isEmpty(actor) ? null : actor}, target=${#strings.isEmpty(target) ? null : target})}">全部动作</a>
-									<a class="popover-option" th:each="opt : ${actionOptions}"
-										th:classappend="${action == opt.code} ? 'is-active'"
-										th:href="@{/admin/audit(actor=${#strings.isEmpty(actor) ? null : actor}, action=${opt.code}, target=${#strings.isEmpty(target) ? null : target})}"
-										th:text="${opt.label}">新建用户</a>
+							<div class="popover-wrap">
+								<button type="button" class="chip" data-popover-toggle="actionPopover" aria-expanded="false"
+									th:classappend="${!#strings.isEmpty(action)} ? 'is-active'">
+									<span th:if="${#strings.isEmpty(action)}">更多动作</span>
+									<span th:each="opt : ${actionOptions}" th:if="${opt.code == action}" th:text="'动作：' + ${opt.label}">动作</span>
+									<span class="chip-caret" aria-hidden="true">▾</span>
+								</button>
+								<div class="popover" id="actionPopover" role="menu">
+									<div class="popover-title">选择动作类型</div>
+									<div class="popover-grid">
+										<a class="popover-option" th:classappend="${#strings.isEmpty(action)} ? 'is-active'"
+											th:href="@{/admin/audit(actor=${#strings.isEmpty(actor) ? null : actor}, target=${#strings.isEmpty(target) ? null : target})}">全部动作</a>
+										<a class="popover-option" th:each="opt : ${actionOptions}"
+											th:classappend="${action == opt.code} ? 'is-active'"
+											th:href="@{/admin/audit(actor=${#strings.isEmpty(actor) ? null : actor}, action=${opt.code}, target=${#strings.isEmpty(target) ? null : target})}"
+											th:text="${opt.label}">新建用户</a>
+									</div>
 								</div>
 							</div>
 						</div>
 
+						<!-- 平板竖屏与手机：收起平铺筛选项至单个筛选浮层 -->
+						<div class="popover-wrap mobile-filter-wrap">
+							<button type="button" class="btn btn-sm" data-popover-toggle="auditFilterPopover" aria-expanded="false"
+								th:with="cnt=${(#strings.isEmpty(actor) ? 0 : 1) + (#strings.isEmpty(target) ? 0 : 1) + (#strings.isEmpty(action) ? 0 : 1)}">
+								<span>筛选</span>
+								<span class="filter-badge" th:if="${cnt > 0}" th:text="${cnt}">1</span>
+								<span class="chip-caret" aria-hidden="true">▾</span>
+							</button>
+							<div class="popover popover-right popover-filter" id="auditFilterPopover">
+								<form th:action="@{/admin/audit}" method="get">
+									<div class="popover-section" style="margin-top:0;padding-top:0;border-top:none;">
+										<div class="popover-title" style="padding-left:0;">操作者 / 对象</div>
+										<div class="field" style="margin-bottom:8px;">
+											<input class="input" type="search" name="actor" th:value="${actor}" placeholder="筛选操作者" aria-label="筛选操作者" />
+										</div>
+										<div class="field" style="margin-bottom:0;">
+											<input class="input" type="search" name="target" th:value="${target}" placeholder="筛选操作对象" aria-label="筛选操作对象" />
+										</div>
+									</div>
+									<div class="popover-section">
+										<div class="popover-title" style="padding-left:0;">动作类型</div>
+										<div class="popover-grid">
+											<label class="popover-option" style="cursor:pointer;" th:classappend="${#strings.isEmpty(action)} ? 'is-active'">
+												<input type="radio" name="action" value="" th:checked="${#strings.isEmpty(action)}" style="position:absolute;opacity:0;pointer-events:none;" />
+												<span>全部动作</span>
+											</label>
+											<label class="popover-option" style="cursor:pointer;" th:each="opt : ${actionOptions}"
+												th:classappend="${action == opt.code} ? 'is-active'">
+												<input type="radio" name="action" th:value="${opt.code}" th:checked="${action == opt.code}" style="position:absolute;opacity:0;pointer-events:none;" />
+												<span th:text="${opt.label}">新建用户</span>
+											</label>
+										</div>
+									</div>
+									<div class="popover-foot">
+										<a class="btn btn-sm" th:href="@{/admin/audit}">重置</a>
+										<button type="submit" class="btn btn-sm btn-primary">应用筛选</button>
+									</div>
+								</form>
+							</div>
+						</div>
+
 						<span class="toolbar-spacer"></span>
-						<a class="btn btn-sm" th:if="${!#strings.isEmpty(actor) or !#strings.isEmpty(action) or !#strings.isEmpty(target)}"
+						<a class="btn btn-sm desktop-filters" th:if="${!#strings.isEmpty(actor) or !#strings.isEmpty(action) or !#strings.isEmpty(target)}"
 							th:href="@{/admin/audit}">重置</a>
 					</div>
 
@@ -110,7 +153,8 @@
 									</td>
 									<td class="cell-mono cell-ellipsis" data-label="对象" th:text="${log.target} ?: '—'" th:attr="title=${log.target}">—</td>
 									<td class="cell-mono cell-ellipsis" data-label="详情" th:text="${log.detail} ?: '—'" th:attr="title=${log.detail}">—</td>
-									<td class="cell-mono col-right" data-label="来源 IP" th:text="${log.ip} ?: '—'">—</td>
+									<td class="cell-mono cell-ellipsis col-right" data-label="来源 IP"
+										th:text="${log.ip} ?: '—'" th:attr="title=${log.ip}">—</td>
 								</tr>
 							</tbody>
 						</table>
@@ -166,7 +210,7 @@
 					</div>
 				</div>
 
-				<div class="detail-section-label">结构化参数</div>
+				<div class="detail-section-label" data-audit-kv-label hidden>结构化参数</div>
 				<div class="detail-kv detail-kv-wide" data-audit-kv hidden></div>
 
 				<div class="detail-section-label" style="display:flex;align-items:center;justify-content:space-between;">

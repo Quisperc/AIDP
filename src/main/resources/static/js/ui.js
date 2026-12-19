@@ -235,6 +235,7 @@
 
     var rawDetail = row.getAttribute('data-detail') || '';
     var kvBox = drawer.querySelector('[data-audit-kv]');
+    var kvLabel = drawer.querySelector('[data-audit-kv-label]');
     var rawBox = drawer.querySelector('[data-audit-raw]');
     var rawCopy = drawer.querySelector('[data-audit-copy-detail]');
     rawBox.textContent = rawDetail || '—';
@@ -247,6 +248,7 @@
       : [];
     if (pairs.length > 0) {
       kvBox.hidden = false;
+      if (kvLabel) kvLabel.hidden = false;
       pairs.forEach(function (pair) {
         var idx = pair.indexOf('=');
         var rowEl = document.createElement('div');
@@ -263,6 +265,7 @@
       });
     } else {
       kvBox.hidden = true;
+      if (kvLabel) kvLabel.hidden = true;
     }
 
     drawer.classList.add('is-open');
@@ -392,6 +395,21 @@
     var tabBtn = e.target.closest('[data-tab-target]');
     if (tabBtn) {
       switchTab(tabBtn.closest('[data-tabs]'), tabBtn.getAttribute('data-tab-target'));
+      return;
+    }
+
+    var acctTab = e.target.closest('[data-account-tab-btn]');
+    if (acctTab) {
+      var targetTab = acctTab.getAttribute('data-account-tab-btn');
+      var bento = document.getElementById('accountBento');
+      if (bento && targetTab) {
+        bento.setAttribute('data-active-tab', targetTab);
+        document.querySelectorAll('[data-account-tab-btn]').forEach(function (b) {
+          var active = b === acctTab;
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-selected', String(active));
+        });
+      }
       return;
     }
 

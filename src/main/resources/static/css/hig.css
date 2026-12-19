@@ -366,11 +366,41 @@ form > .btn-submit {
   flex: 1;
 }
 
+.status-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-1);
+}
+
+.status-head .success-icon,
+.status-head .error-icon {
+  margin-bottom: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+
+.btn-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-2);
+}
+
+.btn-row > form {
+  display: flex;
+}
+
+.btn-row > form > button {
+  width: 100%;
+}
+
 .btn-stack {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-3);
-  margin-top: var(--sp-5);
+  gap: var(--sp-2);
+  margin-top: var(--sp-4);
 }
 
 .btn-stack > * {
@@ -726,10 +756,11 @@ form > .btn-submit {
   }
 }
 
-@media (max-width: 520px) {
+/* 手机端与短屏笔记本：紧凑一屏节奏，确保卡片与备案页脚同时可见无需下滑 */
+@media (max-width: 640px), (max-height: 760px) {
   .page-main {
-    padding: max(var(--sp-6), env(safe-area-inset-top)) max(var(--sp-4), env(safe-area-inset-right)) var(--sp-6) max(var(--sp-4), env(safe-area-inset-left));
-    align-items: start;
+    padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 8px max(14px, env(safe-area-inset-left));
+    align-items: center;
   }
 
   .auth-card,
@@ -737,17 +768,152 @@ form > .btn-submit {
   .consent-card,
   .error-card,
   .success-card {
-    padding: var(--sp-6) var(--sp-5);
-    border-radius: var(--radius-xl);
+    padding: 20px 18px;
+    border-radius: 18px;
+  }
+
+  .auth-brand {
+    margin-bottom: 12px;
+    padding: 4px 10px 4px 4px;
+    font-size: 11px;
+  }
+
+  .brand-mark {
+    width: 22px;
+    height: 22px;
+    font-size: 11px;
+  }
+
+  .brand-name {
+    font-size: 12px;
   }
 
   h1,
   .auth-title {
-    font-size: var(--fs-title2);
+    font-size: 20px;
+    line-height: 1.24;
+  }
+
+  .auth-sub,
+  .message {
+    font-size: 13px;
+    line-height: 1.48;
+    margin-top: 4px;
+  }
+
+  .auth-sub {
+    margin-bottom: 14px;
+  }
+
+  .form-group {
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+
+  .form-group input {
+    min-height: 42px;
+    padding: 6px 12px;
+  }
+
+  .btn-primary,
+  .btn-secondary,
+  .btn-tonal,
+  .btn-login,
+  .btn-back,
+  .btn-logout,
+  .btn-cancel,
+  .btn-submit,
+  .btn {
+    min-height: 42px;
+    padding: 0 16px;
+  }
+
+  .alert {
+    padding: 8px 12px;
+    margin-bottom: 10px;
+    font-size: 12px;
+  }
+
+  .identity-row,
+  .info-item {
+    min-height: 40px;
+    padding: 6px 12px;
+  }
+
+  .identity-row {
+    margin-bottom: 12px;
+  }
+
+  .info-list {
+    margin-top: 10px;
+  }
+
+  .server-badge,
+  .status-badge {
+    margin-top: 10px;
+    min-height: 24px;
+    font-size: 11px;
+  }
+
+  .scope-row {
+    padding: 9px 12px;
+  }
+
+  .scope-hint {
+    margin-top: 8px;
+    font-size: 11px;
+    line-height: 1.45;
+  }
+
+  .features {
+    margin-top: 14px;
+    gap: 6px;
+  }
+
+  .feature {
+    padding: 8px 10px;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .feature-icon {
+    width: 28px;
+    height: 28px;
   }
 
   .btn-group,
   .actions {
+    margin-top: 14px;
+    gap: 8px;
+  }
+
+  .auth-foot {
+    margin-top: 12px;
+    padding-top: 10px;
+    font-size: 11px;
+    line-height: 1.45;
+  }
+
+  .site-footer {
+    padding: 6px max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+
+  .footer-inner {
+    gap: 4px 8px;
+  }
+
+  .footer-item,
+  .footer-link {
+    font-size: 11px;
+    line-height: 1.3;
+  }
+}
+
+@media (max-width: 340px) {
+  .btn-group,
+  .actions,
+  .btn-row {
+    grid-template-columns: 1fr;
     flex-direction: column-reverse;
   }
 }

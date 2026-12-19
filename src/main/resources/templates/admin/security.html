@@ -78,8 +78,8 @@
 											th:classappend="${k.status == 'ACTIVE'} ? 'badge-ok' : 'badge-warn'"
 											th:text="${k.status == 'ACTIVE'} ? '签发中 (ACTIVE)' : '仅验签 (VERIFY_ONLY)'">ACTIVE</span>
 									</td>
-									<td class="cell-mono" data-label="激活时间" th:text="${k.activatedAt}">—</td>
-									<td class="cell-mono" data-label="过期时间" th:text="${k.expiresAt}">—</td>
+									<td class="cell-mono cell-nowrap" data-label="激活时间" th:text="${k.activatedAt}">—</td>
+									<td class="cell-mono cell-nowrap" data-label="过期时间" th:text="${k.expiresAt}">—</td>
 								</tr>
 							</tbody>
 						</table>

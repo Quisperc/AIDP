@@ -23,14 +23,15 @@
 				<span>统一身份认证</span>
 			</div>
 
-			<div class="success-icon" aria-hidden="true">
-				<svg viewBox="0 0 24 24">
-					<path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z" />
-				</svg>
+			<div class="status-head">
+				<div class="success-icon" aria-hidden="true">
+					<svg viewBox="0 0 24 24">
+						<path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z" />
+					</svg>
+				</div>
+				<h1 class="auth-title">已登录</h1>
 			</div>
-
-			<h1 class="auth-title">已登录</h1>
-			<p class="auth-sub">身份校验通过。你可以关闭此页面，或返回业务系统继续操作。</p>
+			<p class="auth-sub">身份校验通过，你可以关闭此页面或返回业务系统。</p>
 
 			<div class="info-list">
 				<div class="info-item">
@@ -53,10 +54,12 @@
 			<div class="btn-stack">
 				<a sec:authorize="hasAuthority('ROLE_ADMIN')" class="btn-primary"
 					th:href="@{/admin/users}">进入管理台</a>
-				<a class="btn-tonal" th:href="@{/account}">账号设置</a>
-				<form th:action="@{/logout}" method="post">
-					<button type="submit" class="btn-logout btn-block">退出登录</button>
-				</form>
+				<div class="btn-row">
+					<a class="btn-tonal" th:href="@{/account}">账号设置</a>
+					<form th:action="@{/logout}" method="post">
+						<button type="submit" class="btn-logout">退出登录</button>
+					</form>
+				</div>
 			</div>
 		</div>
 	</main>
