@@ -5,7 +5,7 @@
 # /root/.m2 依然是空的，产出的缓存镜像只是个空壳，后续 stage 仍要全量下载依赖
 # （这是原实现的实际行为）。改成普通的 RUN，让依赖真正落进镜像层，
 # 再由 Docker 的层缓存决定是否跳过：pom 不变就不会重新下载。
-FROM maven:3.9.12-eclipse-temurin-25
+FROM maven:3.9.16-eclipse-temurin-25
 
 WORKDIR /build_cache
 

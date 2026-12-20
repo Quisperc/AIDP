@@ -1,6 +1,6 @@
 # AIDP · 统一认证中心
 
-基于 **Spring Boot 4.0.3 / Spring Authorization Server / Java 22** 的 OIDC 单点登录系统：
+基于 **Spring Boot 4.2.1 / Spring Security (Authorization Server) / Java 25** 的 OIDC 单点登录系统：
 统一登录、全局退出（服务端令牌吊销 + RP-Initiated Logout）、客户端自助注册、用户与账号自助管理。
 
 **一个应用、一个 jar、一个域名**：认证中心与管理台在同一个进程里，管理台用服务端渲染的
@@ -37,7 +37,7 @@ Thymeleaf 页面，不引入前端工程与跨域链路。适合「一个主域�
 
 ## 本地启动
 
-前置：JDK 22+、Maven 3.9+、PostgreSQL（库 `authdb`）。生产会话与缓存走 Redis；
+前置：JDK 25+、Maven 3.9+、PostgreSQL（库 `authdb`）。生产会话与缓存走 Redis；
 本地若没有 Redis，按下方说明排除自动配置即可。
 
 ```bash

@@ -3,14 +3,35 @@
 # 链路：本地 push → GitHub → (Actions: sync-cnb.yml) → CNB 仓库 → 本文件
 #       → 构建 jar → rsync 到服务器 → 重启容器 → 健康校验
 #
-# 管理台并入认证中心后只剩一个部署单元，因此只有一条 tag 流水线：
-#   auth-vX.Y.Z → 构建根模块，部署到 idp 容器
+# 两条流水线：
+#   main push  → 云原生缓存 + 编译/全量测试/打包（不发布制品、不部署生产）
+#   auth-vX.Y.Z → 构建根模块，发布制品并部署到 idp 容器
 # 标签必须是三段式版本号，否则构建阶段第一行就失败。
 #
 # 服务器侧目录约定见 deploy/README.md —— 那部分不在仓库里，属于必须人工核对的前提。
 
 include:
   - https://cnb.cool/civer/dev-env/-/blob/main/vscode.yml
+
+main:
+  push:
+    - services:
+        - docker
+      stages:
+        - name: 1. 构建依赖缓存镜像
+          type: docker:cache
+          options:
+            dockerfile: cache.dockerfile
+            tag: maven-common-cache
+            by:
+              - pom.xml
+          exports:
+            name: DOCKER_CACHE_IMAGE
+
+        - name: 2. 编译 + 全量测试 + 打包校验
+          image: $DOCKER_CACHE_IMAGE
+          script:
+            - mvn -B clean package --no-transfer-progress
 
 "auth-v*":
   tag_push:

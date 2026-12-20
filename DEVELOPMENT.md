@@ -1,7 +1,7 @@
 # AIDP · 开发与部署
 
 ## 环境要求
-- JDK 22、Maven 3.9+
+- JDK 25、Maven 3.9+
 - Docker / Docker Compose（起依赖服务）
 - MySQL、Redis（连接信息见 `application-secret.yml`）
 

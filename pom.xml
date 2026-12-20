@@ -5,7 +5,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.0.3</version>
+        <version>4.2.1</version>
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
     <groupId>cn.civer</groupId>
@@ -14,14 +14,14 @@
     <name>auth-server</name>
     <description>Unified Authentication System</description>
     <properties>
-        <java.version>22</java.version>
+        <java.version>25</java.version>
         <revision>0.0.0-SNAPSHOT</revision>
     </properties>
     <dependencies>
         <!-- OAuth2 Authorization Server -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-oauth2-authorization-server</artifactId>
+            <artifactId>spring-boot-starter-security-oauth2-authorization-server</artifactId>
         </dependency>
         <!-- Security -->
         <dependency>
@@ -31,7 +31,7 @@
         <!-- Web -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-web</artifactId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
         </dependency>
         <!-- Thymeleaf -->
         <dependency>
@@ -160,13 +160,13 @@
                 </configuration>
             </plugin>
 
-            <!-- 该插件在构建时生成扁平化的 .flattened-pom.xml，确保部署到私有仓库的 POM 文件包含正确的版本号（即解析后的实际版本），避免其他项目引用时出现 ${revision} 占位符。
-                 updatePomFile=false：只产出 .flattened-pom.xml，不回写源码树里的 pom.xml，
-                 否则本地每次构建都会把 pom.xml 改成含解析版本号的样子，git 永远脏。 -->
+            <!-- 该插件在构建时生成扁平化的 target/.flattened-pom.xml，确保部署到私有仓库的 POM 文件包含正确的版本号（即解析后的实际版本），避免其他项目引用时出现 ${revision} 占位符。
+                 1.10.0+ 默认输出到 target/，随 mvn clean 自动清理，无需 flatten.clean。
+                 updatePomFile=false：不回写源码树里的 pom.xml，避免本地构建弄脏 git。 -->
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>flatten-maven-plugin</artifactId>
-                <version>1.5.0</version>
+                <version>1.10.1</version>
                 <configuration>
                     <flattenMode>resolveCiFriendliesOnly</flattenMode>
                     <updatePomFile>false</updatePomFile>
@@ -177,13 +177,6 @@
                         <phase>process-resources</phase>
                         <goals>
                             <goal>flatten</goal>
-                        </goals>
-                    </execution>
-                    <execution>
-                        <id>flatten.clean</id>
-                        <phase>clean</phase>
-                        <goals>
-                            <goal>clean</goal>
                         </goals>
                     </execution>
                 </executions>
